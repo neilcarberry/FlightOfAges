@@ -1,0 +1,1 @@
+{ "name": "SkyAges.Editor", "rootNamespace": "SkyAges.Editor", "references": ["Unity.RenderPipelines.Universal.Runtime"], "includePlatforms": ["Editor"], "autoReferenced": true }

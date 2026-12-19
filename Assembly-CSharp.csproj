@@ -53,9 +53,11 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\ModelBuilder.cs" />
+    <Compile Include="Assets\Scripts\Upgrades.cs" />
     <Compile Include="Assets\Scripts\Boss.cs" />
     <Compile Include="Assets\Scripts\Scenery.cs" />
     <Compile Include="Assets\Scripts\Actors.cs" />
+    <Compile Include="Assets\Scripts\UvMapper.cs" />
     <Compile Include="Assets\Scripts\Eras.cs" />
     <Compile Include="Assets\Scripts\Player.cs" />
     <Compile Include="Assets\Scripts\GameManager.cs" />

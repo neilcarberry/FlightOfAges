@@ -83,7 +83,9 @@
     },
     "com.unity.ext.nunit": {
       "fingerprint": "f6178be85c6e316d675e3a12beb97f44a0c93e68"
-    }
+    },
+    "com.unity.modules.hierarchycore": {},
+    "com.unity.modules.subsystems": {}
   },
   "schemaVersion": 1
 }

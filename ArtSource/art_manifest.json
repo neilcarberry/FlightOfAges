@@ -1,0 +1,40 @@
+{
+  "style": "seamless tileable texture, uniform all-over repeating surface pattern filling the whole frame, flat hand-painted stylised game art, no lighting, no shadows, top-down flat view, no objects, no characters, no animals, no borders, no grid, no tiles, no cells, ",
+  "textures": [
+    {
+      "id": "e0_feather",
+      "style": "seamless tileable texture, flat hand-painted stylised game art, bold dark outlines, chunky primitive cave-painting style, no lighting, no shadows, top-down flat view, ",
+      "prompt": "overlapping bird feathers in cream, orange and brown on a dark brown background"
+    },
+    {
+      "id": "e0_plumage",
+      "style": "seamless tileable texture, flat hand-painted stylised game art, bold dark outlines, chunky primitive cave-painting style, no lighting, no shadows, top-down flat view, ",
+      "prompt": "dark indigo blue feathers with gold and teal lightning-bolt zigzag patterns and red tips"
+    },
+    {
+      "id": "e0_skin",
+      "prompt": "smooth warm tan leathery painted surface with faint diagonal brush strokes, edge to edge, very low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e0_hide",
+      "prompt": "short dense animal fur in patches of brown, tan and cream, fur strand strokes, low contrast fur pelt material"
+    },
+    {
+      "id": "e0_scales",
+      "prompt": "small overlapping rounded reptile scales in purple and mauve with dark purple outlines, scale pattern"
+    },
+    {
+      "id": "e0_membrane",
+      "prompt": "stretched leathery purple skin surface with fine darker branching veins, low contrast, soft mottled purple",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e0_bone",
+      "prompt": "cracked cream-white bone surface with fine hairline cracks and tiny red ochre specks, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, "
+    }
+  ]
+}

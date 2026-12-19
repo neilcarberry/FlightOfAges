@@ -1,0 +1,1 @@
+{ "name": "SkyAges.Gameplay", "rootNamespace": "SkyAges.Gameplay", "references": ["SkyAges.Core"], "autoReferenced": true }
