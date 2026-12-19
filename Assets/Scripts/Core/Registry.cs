@@ -23,7 +23,6 @@ namespace SkyAges.Core
         {
             T t; if (!map.TryGetValue(id, out t)) throw new KeyNotFoundException(typeof(T).Name + " not found: " + id); return t;
         }
-        public bool TryGet(string id, out T item) { return map.TryGetValue(id, out item); }
         public void Clear() { map.Clear(); list.Clear(); }
     }
 }

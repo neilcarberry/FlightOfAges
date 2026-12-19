@@ -16,7 +16,7 @@ namespace SkyAges.Gameplay
 
         // ---------------- general stats ----------------
         public static readonly Mechanic Power    = M("power", 10, 60, 1.4f, "+25% damage per level", (c, l) => c.Stats.Damage += 0.25f * l);
-        public static readonly Mechanic FireRate = M("firerate", 8, 70, 1.4f, "8% faster shooting per level", (c, l) => c.Stats.FireDelay *= Mathf.Pow(0.92f, l));
+        public static readonly Mechanic FireRate = M("fireRate", 8, 70, 1.4f, "8% faster shooting per level", (c, l) => c.Stats.FireDelay *= Mathf.Pow(0.92f, l));
         public static readonly Mechanic Hull     = M("hull", 5, 120, 1.6f, "+1 max health per level", (c, l) => c.Stats.MaxHp += l);
         public static readonly Mechanic Agility  = M("agility", 5, 60, 1.4f, "+6% movement speed per level", (c, l) => c.Stats.SpeedMul += 0.06f * l);
 

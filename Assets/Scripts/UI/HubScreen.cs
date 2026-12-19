@@ -38,7 +38,7 @@ namespace SkyAges.UI
             Fill(new Rect(40, 148 + gen.Count * 80, cw, 152), new Color(1, 1, 1, 0.07f));
             GUI.Label(new Rect(52, 154 + gen.Count * 80, cw - 24, 140),
                 "Era upgrades only work in their own era, so spend them on the age you are about to fly.\n\n" +
-                "Dash:  Shift or K        Thunder-type bombs:  E or right-click\nPause:  Esc", Tiny);
+                "Dash:  Shift or K        Thunder-type bombs:  E or right-click\nBank (trench run, roll aside):  C or Ctrl        Pause:  Esc", Tiny);
 
             int unlocked = Progress.Unlocked; var eras = ContentDb.Eras; var era = eras[f.HubView];
             float rx = W / 2 + 10;

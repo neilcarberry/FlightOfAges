@@ -13,6 +13,7 @@ namespace SkyAges.Gameplay
         public float FlapRate = 12f, FlapAmp = 35f, Flap;
         public float TiltFactor = 4f, TiltMax = 30f, PropSpin = 1500f;
         public bool Level;                              // suppress banking (dashing)
+        public bool Locked;                             // something else (e.g. the top-down view) is posing the model
         Transform wl, wr, wing, prop; float t, phase;
 
         public override void OnStart()
@@ -30,7 +31,7 @@ namespace SkyAges.Gameplay
             if (wr != null) wr.localRotation = YAxisFlap ? Quaternion.Euler(0, -a, 0) : Quaternion.Euler(-a, 0, 0);
             if (wing != null) wing.localRotation = Quaternion.Euler(Mathf.Sin(t * 2f) * 3f, 0, 0);
             if (prop != null) prop.Rotate(PropSpin * dt, 0, 0);
-            if (TiltFactor > 0) E.Visual.rotation = Quaternion.Euler(0, 0, Level ? 0 : Mathf.Clamp(E.Vel.y * TiltFactor, -TiltMax, TiltMax));
+            if (TiltFactor > 0 && !Locked) E.Visual.rotation = Quaternion.Euler(0, 0, Level ? 0 : Mathf.Clamp(E.Vel.y * TiltFactor, -TiltMax, TiltMax));
         }
     }
 }

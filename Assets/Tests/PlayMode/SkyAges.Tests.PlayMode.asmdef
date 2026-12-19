@@ -1,0 +1,12 @@
+{
+  "name": "SkyAges.Tests.PlayMode",
+  "rootNamespace": "SkyAges.Tests",
+  "references": ["UnityEngine.TestRunner", "UnityEditor.TestRunner", "SkyAges.Core", "SkyAges.Gameplay", "SkyAges.Content", "SkyAges.UI", "SkyAges.Game"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "autoReferenced": false,
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

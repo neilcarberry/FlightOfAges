@@ -51,15 +51,15 @@ namespace SkyAges.Content
             Prim.Era = 1;
             var root = new GameObject("Player").transform;
             var wood = new Color(0.55f, 0.36f, 0.18f); var cloth = new Color(0.93f, 0.88f, 0.75f);
-            Part(root, Cube, new Vector3(0, -0.9f, 0), new Vector3(0.45f, 0.9f, 0.4f), new Color(0.3f, 0.35f, 0.6f));
+            PartT(root, Cube, new Vector3(0, -0.9f, 0), new Vector3(0.45f, 0.9f, 0.4f), "canvas", new Color(0.3f, 0.35f, 0.6f));
             Part(root, Sph, new Vector3(0, -0.25f, 0), Vector3.one * 0.5f, new Color(0.85f, 0.65f, 0.5f));
-            Part(root, Cyl, new Vector3(0, 0.1f, 0), new Vector3(0.12f, 0.9f, 0.12f), wood);
+            PartT(root, Cyl, new Vector3(0, 0.1f, 0), new Vector3(0.12f, 0.9f, 0.12f), "wood", wood);
             var w = Pivot(root, "wing", new Vector3(0, 0.55f, 0));
-            Part(w, Cube, Zero, new Vector3(1.8f, 0.08f, 5f), cloth);
-            Part(w, Cube, new Vector3(0.9f, 0.02f, 0), new Vector3(0.1f, 0.12f, 5f), wood);
-            Part(w, Cube, new Vector3(-0.9f, 0.02f, 0), new Vector3(0.1f, 0.12f, 5f), wood);
-            Part(w, Cube, new Vector3(0, 0.02f, 0), new Vector3(1.8f, 0.1f, 0.1f), wood);
-            Part(root, Cube, new Vector3(-1.4f, 0.5f, 0), new Vector3(0.9f, 0.08f, 1.8f), cloth);
+            PartT(w, Cube, Zero, new Vector3(1.8f, 0.08f, 5f), "canvas", cloth);
+            PartT(w, Cube, new Vector3(0.9f, 0.02f, 0), new Vector3(0.1f, 0.12f, 5f), "wood", wood);
+            PartT(w, Cube, new Vector3(-0.9f, 0.02f, 0), new Vector3(0.1f, 0.12f, 5f), "wood", wood);
+            PartT(w, Cube, new Vector3(0, 0.02f, 0), new Vector3(1.8f, 0.1f, 0.1f), "wood", wood);
+            PartT(root, Cube, new Vector3(-1.4f, 0.5f, 0), new Vector3(0.9f, 0.08f, 1.8f), "canvas", cloth);
             return root;
         }
 
@@ -68,22 +68,22 @@ namespace SkyAges.Content
             Prim.Era = 1;
             var root = new GameObject("Boss").transform; var m = Pivot(root, "model", Zero);
             var g = new Color(0.25f, 0.55f, 0.25f); var belly = new Color(0.85f, 0.75f, 0.4f); var eye = new Color(1f, 0.3f, 0.1f);
-            Part(m, Sph, Zero, new Vector3(4.5f, 2.2f, 2f), g);
-            Part(m, Sph, new Vector3(0.2f, -0.5f, 0), new Vector3(3.8f, 1.2f, 1.8f), belly);
-            Part(m, Cube, new Vector3(-2.8f, 1.2f, 0), new Vector3(1.8f, 0.5f, 0.5f), g, new Vector3(0, 0, 40));
-            Part(m, Sph, new Vector3(-3.7f, 1.9f, 0), new Vector3(1.7f, 1f, 1.1f), g);
-            Part(m, Cube, new Vector3(-4.6f, 1.8f, 0), new Vector3(0.8f, 0.4f, 0.8f), g);
+            PartT(m, Sph, Zero, new Vector3(4.5f, 2.2f, 2f), "scales", g);
+            PartT(m, Sph, new Vector3(0.2f, -0.5f, 0), new Vector3(3.8f, 1.2f, 1.8f), "bone", belly);
+            PartT(m, Cube, new Vector3(-2.8f, 1.2f, 0), new Vector3(1.8f, 0.5f, 0.5f), "scales", g, new Vector3(0, 0, 40));
+            PartT(m, Sph, new Vector3(-3.7f, 1.9f, 0), new Vector3(1.7f, 1f, 1.1f), "scales", g);
+            PartT(m, Cube, new Vector3(-4.6f, 1.8f, 0), new Vector3(0.8f, 0.4f, 0.8f), "scales", g);
             Part(m, Sph, new Vector3(-3.7f, 2.3f, 0.5f), Vector3.one * 0.3f, eye, default(Vector3), true);
             Part(m, Sph, new Vector3(-3.7f, 2.3f, -0.5f), Vector3.one * 0.3f, eye, default(Vector3), true);
-            Part(m, Cube, new Vector3(-3.4f, 2.8f, 0.3f), new Vector3(0.2f, 0.8f, 0.2f), belly, new Vector3(0, 0, 20));
-            Part(m, Cube, new Vector3(-3.4f, 2.8f, -0.3f), new Vector3(0.2f, 0.8f, 0.2f), belly, new Vector3(0, 0, 20));
-            Part(m, Cube, new Vector3(3.5f, -0.2f, 0), new Vector3(3f, 0.5f, 0.5f), g, new Vector3(0, 0, 15));
+            PartT(m, Cube, new Vector3(-3.4f, 2.8f, 0.3f), new Vector3(0.2f, 0.8f, 0.2f), "bone", belly, new Vector3(0, 0, 20));
+            PartT(m, Cube, new Vector3(-3.4f, 2.8f, -0.3f), new Vector3(0.2f, 0.8f, 0.2f), "bone", belly, new Vector3(0, 0, 20));
+            PartT(m, Cube, new Vector3(3.5f, -0.2f, 0), new Vector3(3f, 0.5f, 0.5f), "scales", g, new Vector3(0, 0, 15));
             Part(m, Sph, new Vector3(0.5f, 0.4f, 0), new Vector3(1.2f, 1.2f, 2.2f), new Color(1f, 0.5f, 0.15f), default(Vector3), true, "core");
             for (int s = -1; s <= 1; s += 2)
             {
                 var w = Pivot(m, s < 0 ? "wingL" : "wingR", new Vector3(0.2f, 0.9f, s * 0.9f));
-                Part(w, Cube, new Vector3(0, 0, s * 3f), new Vector3(3.2f, 0.1f, 6f), new Color(0.55f, 0.15f, 0.15f), new Vector3(0, s * 8f, 0));
-                Part(w, Cube, new Vector3(0.8f, 0.05f, s * 3f), new Vector3(0.15f, 0.15f, 6f), g);
+                PartT(w, Cube, new Vector3(0, 0, s * 3f), new Vector3(3.2f, 0.1f, 6f), "membrane", new Color(0.55f, 0.15f, 0.15f), new Vector3(0, s * 8f, 0));
+                PartT(w, Cube, new Vector3(0.8f, 0.05f, s * 3f), new Vector3(0.15f, 0.15f, 6f), "scales", g);
             }
             return root;
         }

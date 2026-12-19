@@ -21,13 +21,14 @@ namespace SkyAges.Gameplay
         public void Tick(float dt)
         {
             if (done) return;
+            if (Arena.Intro) return;                              // the opening leap is not part of the level clock
             if (finishDelay > 0) { finishDelay -= dt; if (finishDelay <= 0) Finish(); return; }
             if (!Run.PlayerAlive || bossDown) return;
             LevelTime += dt;
             bool boss = Run.IsBossLevel;
             if (boss)
             {
-                if (!bossSpawned && LevelTime > 9f) { bossSpawned = true; Hostiles.Clear(); BossFactory.Spawn(Run.Era); }
+                if (!bossSpawned && LevelTime > ContentDb.Bosses.Get(Run.Era.BossId).LeadTime) { bossSpawned = true; Hostiles.Clear(); BossFactory.Spawn(Run.Era); }
             }
             else if (LevelTime >= 40f + Run.LevelIndex * 6f) { Finish(); return; }
 

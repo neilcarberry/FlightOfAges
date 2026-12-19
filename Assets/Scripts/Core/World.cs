@@ -50,10 +50,14 @@ namespace SkyAges.Core
             dead.Clear();
         }
 
-        void Update()
+        /// <summary>When true the world only advances when Step() is called (deterministic tests).</summary>
+        public bool Manual;
+
+        void Update() { if (!Manual) Step(GameTime.Delta, GameTime.CosmeticDelta, Time.deltaTime); }
+
+        /// <summary>One simulation step. Update() calls this every frame; tests call it directly with a fixed dt.</summary>
+        public void Step(float dt, float cosmetic, float frame)
         {
-            float dt = GameTime.Delta, cosmetic = GameTime.CosmeticDelta;
-            if (!GameTime.Paused) GameTime.Elapsed += dt;
 
             snapshot.Clear(); snapshot.AddRange(all);
             for (int i = 0; i < snapshot.Count; i++)
@@ -80,13 +84,13 @@ namespace SkyAges.Core
             Flush();
 
             // sync transforms and derive velocity (used for banking/tilt)
-            float frame = Mathf.Max(Time.deltaTime, 0.0001f);
+            frame = Mathf.Max(frame, 0.0001f);
             for (int i = 0; i < all.Count; i++)
             {
                 var e = all[i];
                 if (e == null) continue;
                 e.Vel = (e.Pos - e.LastPos) / frame; e.LastPos = e.Pos;
-                e.transform.position = new Vector3(e.Pos.x, e.Pos.y, 0);
+                e.transform.position = new Vector3(e.Pos.x, e.Pos.y, e.Depth);
             }
         }
     }

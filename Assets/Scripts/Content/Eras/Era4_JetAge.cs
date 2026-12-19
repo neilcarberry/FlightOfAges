@@ -31,7 +31,9 @@ namespace SkyAges.Content
             {
                 Id = "phantom", Name = "PHANTOM WING", Model = BuildBoss, Half = new Vector2(3.6f, 1.6f),
                 ShotColor = new Color(1f, 0.2f, 0.4f), WarnColor = new Color(1f, 0.2f, 0.4f),
-                Patterns = () => new List<IBossPattern> { new AimedPattern(), new LightningPattern(), new ChargePattern(), new RingPattern() }
+                // a trench run seen from behind: it flees and fires back (guns, mines, a gate with one hole), then swings behind you (pursuit)
+                Stage = () => new ChaseStage(), LeadTime = 20f,
+                Patterns = () => new List<IBossPattern> { new TrenchGunsPattern(), new MinePattern(), new GatePattern(), new PursuitPattern() }
             });
 
             Mechanics.Add(4, Mechanics.Dash, "Afterburner", "Light the afterburners.");
@@ -47,9 +49,9 @@ namespace SkyAges.Content
             Prim.Era = 4;
             var root = new GameObject("Boss").transform; var m = Pivot(root, "model", Zero);
             var b = new Color(0.1f, 0.11f, 0.14f);
-            Part(m, Cube, Zero, new Vector3(3.5f, 0.5f, 3f), b);
-            Part(m, Cube, new Vector3(0.5f, 0, 3.2f), new Vector3(4f, 0.25f, 4f), b, new Vector3(0, -50, 0));
-            Part(m, Cube, new Vector3(0.5f, 0, -3.2f), new Vector3(4f, 0.25f, 4f), b, new Vector3(0, 50, 0));
+            PartT(m, Cube, Zero, new Vector3(3.5f, 0.5f, 3f), "stealth", b);
+            PartT(m, Cube, new Vector3(0.5f, 0, 3.2f), new Vector3(4f, 0.25f, 4f), "stealth", b, new Vector3(0, -50, 0));
+            PartT(m, Cube, new Vector3(0.5f, 0, -3.2f), new Vector3(4f, 0.25f, 4f), "stealth", b, new Vector3(0, 50, 0));
             Part(m, Sph, new Vector3(0, 0.3f, 0), new Vector3(1.4f, 0.6f, 1f), new Color(1f, 0.15f, 0.15f), default(Vector3), true, "core");
             Part(m, Cube, new Vector3(-1.9f, 0, 0), new Vector3(1.1f, 0.12f, 0.9f), new Color(0.2f, 0.9f, 1f), new Vector3(0, 45, 0), true);
             return root;

@@ -1,4 +1,10 @@
 ﻿<Solution>
-  <Project Path="Assembly-CSharp.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
+  <Project Path="SkyAges.Game.csproj" />
+  <Project Path="SkyAges.Gameplay.csproj" />
+  <Project Path="SkyAges.Tests.PlayMode.csproj" />
+  <Project Path="SkyAges.UI.csproj" />
+  <Project Path="SkyAges.Tests.EditMode.csproj" />
+  <Project Path="SkyAges.Content.csproj" />
+  <Project Path="SkyAges.Core.csproj" />
+  <Project Path="SkyAges.Editor.csproj" />
 </Solution>

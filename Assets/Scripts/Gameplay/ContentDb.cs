@@ -34,10 +34,6 @@ namespace SkyAges.Gameplay
 
         public static List<UpgradeDef> UpgradesFor(int eraIndex) { return Upgrades.All.Where(u => u.EraIndex == eraIndex).ToList(); }
         public static List<UpgradeDef> GeneralUpgrades() { return Upgrades.All.Where(u => u.General).ToList(); }
-        public static UpgradeDef FindUpgrade(Mechanic m, int eraIndex)
-        {
-            return Upgrades.All.FirstOrDefault(u => u.Mech == m && (u.General || u.EraIndex == eraIndex));
-        }
 
         public static void Reset() { EraIds.Clear(); Enemies.Clear(); Bosses.Clear(); Upgrades.Clear(); }
     }

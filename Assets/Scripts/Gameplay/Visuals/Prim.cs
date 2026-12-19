@@ -25,7 +25,8 @@ namespace SkyAges.Gameplay
         static readonly Dictionary<string, Material> texMats = new Dictionary<string, Material>();
         /// <summary>World units covered by one repeat of each texture slot.</summary>
         static readonly Dictionary<string, float> tileSize = new Dictionary<string, float>
-        { {"feather",1.6f}, {"skin",2.5f}, {"hide",2f}, {"scales",1.6f}, {"membrane",2.5f}, {"plumage",2.2f}, {"bone",2f} };
+        { {"feather",1.6f}, {"skin",2.5f}, {"hide",2f}, {"scales",1.6f}, {"membrane",2.5f}, {"plumage",2.2f}, {"bone",2f},
+          {"canvas",2.5f}, {"wood",2.5f}, {"fabric",2.5f}, {"metal",3f}, {"camo",4f}, {"hull",3.5f}, {"stealth",3.5f}, {"solar",2.5f}, {"organic",3f} };
 
         static void LoadBase() { if (flat == null) { flat = Resources.Load<Material>("Flat"); glow = Resources.Load<Material>("Glow"); } }
 
@@ -52,6 +53,48 @@ namespace SkyAges.Gameplay
             if (!texMats.TryGetValue(key, out m)) { LoadBase(); m = new Material(flat) { mainTexture = tex, color = Color.white }; texMats[key] = m; }
             return m;
         }
+
+        // ---- see-through models
+        static Material flatGhost, glowGhost;
+        static readonly Dictionary<KeyValuePair<Material, int>, Material> ghostMats = new Dictionary<KeyValuePair<Material, int>, Material>();
+
+        /// <summary>
+        /// Make every part of a model translucent (lit parts at `alpha`, glowing parts at `glowAlpha`).
+        /// Uses the transparent twins of the shared materials; does nothing if they are missing.
+        /// </summary>
+        public static void Ghost(Transform model, float alpha, float glowAlpha = 0.85f)
+        {
+            if (flatGhost == null) { flatGhost = Resources.Load<Material>("FlatGhost"); glowGhost = Resources.Load<Material>("GlowGhost"); }
+            if (flatGhost == null || glowGhost == null) return;
+            var saved = model.GetComponent<GhostRestore>() ?? model.gameObject.AddComponent<GhostRestore>();
+            foreach (var r in model.GetComponentsInChildren<Renderer>())
+            {
+                var src = saved.Originals.ContainsKey(r) ? saved.Originals[r] : r.sharedMaterial; if (src == null) continue;
+                if (!saved.Originals.ContainsKey(r)) saved.Originals[r] = src;
+                bool glowing = src.shader == glowGhost.shader || src.shader.name.Contains("Unlit");
+                float a = glowing ? glowAlpha : alpha;
+                var key = new KeyValuePair<Material, int>(src, Mathf.RoundToInt(a * 100f));
+                Material m;
+                if (!ghostMats.TryGetValue(key, out m) || m == null)
+                {
+                    var c = src.color; c.a = a;
+                    m = new Material(glowing ? glowGhost : flatGhost) { color = c };
+                    if (src.mainTexture != null) { m.mainTexture = src.mainTexture; m.mainTextureScale = src.mainTextureScale; }
+                    ghostMats[key] = m;
+                }
+                r.sharedMaterial = m;
+            }
+        }
+
+        /// <summary>Undo Ghost: put the model back to its solid materials.</summary>
+        public static void Solid(Transform model)
+        {
+            var saved = model.GetComponent<GhostRestore>(); if (saved == null) return;
+            foreach (var kv in saved.Originals) if (kv.Key != null) kv.Key.sharedMaterial = kv.Value;
+            saved.Originals.Clear();
+        }
+
+        class GhostRestore : MonoBehaviour { public readonly Dictionary<Renderer, Material> Originals = new Dictionary<Renderer, Material>(); }
 
         public static Transform Pivot(Transform parent, string name, Vector3 pos)
         {
@@ -83,6 +126,26 @@ namespace SkyAges.Gameplay
             float tile; if (!tileSize.TryGetValue(slot, out tile)) tile = 2f;
             tr.GetComponent<MeshFilter>().sharedMesh = UvMapper.Get(t, scale, tile);
             tr.GetComponent<Renderer>().sharedMaterial = TexMat(slot, tex);
+            return tr;
+        }
+
+        static readonly Dictionary<string, Material> tintMats = new Dictionary<string, Material>();
+
+        /// <summary>
+        /// Textured part that keeps its colour: the era's texture for `slot`, multiplied by `tint` (so enemies stay recoloured
+        /// and accents stay accents). Falls back to a plain coloured part while the texture does not exist yet.
+        /// </summary>
+        public static Transform PartTint(Transform parent, PrimitiveType t, Vector3 pos, Vector3 scale, string slot, Color tint,
+                                         Vector3 euler = default(Vector3), string name = null)
+        {
+            var tex = Tex(slot);
+            if (tex == null) return Part(parent, t, pos, scale, tint, euler, false, name);
+            var tr = Part(parent, t, pos, scale, Color.white, euler, false, name);
+            float tile; if (!tileSize.TryGetValue(slot, out tile)) tile = 2f;
+            tr.GetComponent<MeshFilter>().sharedMesh = UvMapper.Get(t, scale, tile);
+            Color32 k = tint; string key = "e" + Era + "_" + slot + "|" + k.r + "," + k.g + "," + k.b; Material m;
+            if (!tintMats.TryGetValue(key, out m) || m == null) { LoadBase(); m = new Material(flat) { mainTexture = tex, color = tint }; tintMats[key] = m; }
+            tr.GetComponent<Renderer>().sharedMaterial = m;
             return tr;
         }
 

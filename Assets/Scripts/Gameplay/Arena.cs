@@ -9,6 +9,38 @@ namespace SkyAges.Gameplay
         public const float CamDist = 22f;
         public static float HalfW = 12.9f, HalfH = 7.3f, Scroll = 3f;
         public static bool HasGround = true;
+
+        // ---- boss-fight modes. Boss stages switch these on; Run.BeginLevel switches them off again.
+        /// <summary>Top-down boss fight: the player circles a centre point, always facing it.</summary>
+        public static bool Orbit;
+        /// <summary>0 = normal side view, 1 = fully top-down (ramped by the stage for the transition).</summary>
+        public static float OrbitBlend;
+        public static readonly Vector2 OrbitCentre = Vector2.zero;
+        public const float OrbitMin = 4.0f, OrbitMax = 8.5f;
+        /// <summary>Flying close to the station hits harder (and is riskier); far away is safer but weaker. x1 at OrbitPar.</summary>
+        public const float OrbitPar = 6.0f, OrbitCloseDamage = 2.0f, OrbitFarDamage = 0.6f, OrbitShipScale = 0.72f, OrbitPointBlank = 5.0f;
+        public static float OrbitDamage(float r)
+        {
+            return r <= OrbitPar ? Mathf.Lerp(OrbitCloseDamage, 1f, Mathf.InverseLerp(OrbitMin, OrbitPar, r))
+                                 : Mathf.Lerp(1f, OrbitFarDamage, Mathf.InverseLerp(OrbitPar, OrbitMax, r));
+        }
+        /// <summary>
+        /// Straight-ahead trench run: the camera looks down the trench behind you, you fly in its cross-section
+        /// (x = left/right, y = up/down) and everything else is further down the trench (Entity.Depth).
+        /// </summary>
+        public static bool Forward;
+        public static float ForwardBlend;
+        /// <summary>Half height and half width of the trench cross-section.</summary>
+        public static float TrenchHalf, TrenchHalfW;
+        /// <summary>The walls have finished closing in, so touching them hurts.</summary>
+        public static bool TrenchLocked;
+        /// <summary>A level-opening launch scene is playing: you are not in control yet.</summary>
+        public static bool Intro;
+        /// <summary>While launching from a height, how far the ground is still below its normal place.</summary>
+        public static float GroundDrop;
+        public static bool TopDown { get { return Orbit && OrbitBlend > 0.5f; } }
+        public static bool ForwardView { get { return Forward && ForwardBlend > 0.5f; } }
+        public static void ResetMode() { Orbit = false; OrbitBlend = 0f; Forward = false; ForwardBlend = 0f; TrenchHalf = 0f; TrenchHalfW = 0f; TrenchLocked = false; Intro = false; GroundDrop = 0f; }
         /// <summary>Y of the top of the floor strip.</summary>
         public static float FloorTop { get { return -HalfH + 1.2f; } }
     }
@@ -33,6 +65,7 @@ namespace SkyAges.Gameplay
         public static void BeginLevel(EraDef era, int level)
         {
             Era = era; LevelIndex = level; LevelShards = 0; LevelBonus = 0; Player = null; Boss = null;
+            Arena.ResetMode();
         }
     }
 }

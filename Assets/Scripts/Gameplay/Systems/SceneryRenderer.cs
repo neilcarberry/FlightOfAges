@@ -79,20 +79,28 @@ namespace SkyAges.Gameplay
         void Place(LayerState l, Piece p)
         {
             var d = l.Def; float f = (Arena.CamDist + p.Z) / Arena.CamDist, y;
-            if (d.Anchor == Anchor.Bottom) y = -Arena.HalfH * f + Mathf.Lerp(d.YMin, d.YMax, p.R) * f;
-            else if (d.Anchor == Anchor.Floor) y = -Arena.HalfH + 1.2f + 0.15f;
+            if (d.Anchor == Anchor.Bottom) y = -Arena.HalfH * f + Mathf.Lerp(d.YMin, d.YMax, p.R) * f - Arena.GroundDrop;
+            else if (d.Anchor == Anchor.Floor) y = -Arena.HalfH + 1.2f + 0.15f - Arena.GroundDrop;
             else y = Mathf.Lerp(-Arena.HalfH * f, Arena.HalfH * f, p.R * 0.95f + 0.03f);
             p.T.position = new Vector3(p.X, y, p.Z);
         }
 
+        // The sky hangs off the camera, so it must be released with the scenery or skies pile up.
+        void OnDestroy() { if (sky != null) Destroy(sky.gameObject); }
+
         void LateUpdate()
         {
+            if (sky == null || cam == null) return;
+            // the straight-ahead trench run has its own tunnel: hide the hills, clouds and floor while it lasts
+            bool show = !Arena.Forward;
+            if (floor != null && floor.gameObject.activeSelf != show) floor.gameObject.SetActive(show);
+            foreach (var l in layers) foreach (var piece in l.Pieces) if (piece.T.gameObject.activeSelf != show) piece.T.gameObject.SetActive(show);
             float v = Arena.Scroll * GameTime.CosmeticDelta;
             float dist = sky.localPosition.z;
             float h = 2f * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad) * dist * 1.05f;
             sky.localScale = new Vector3(h * cam.aspect, h, 1);
             sky.localPosition = new Vector3(0, 0, dist); sky.localRotation = Quaternion.identity;
-            if (floor != null) floor.position = new Vector3(0, -Arena.HalfH, 0);
+            if (floor != null) floor.position = new Vector3(0, -Arena.HalfH - Arena.GroundDrop, 0);
             foreach (var l in layers)
             {
                 for (int i = l.Pieces.Count - 1; i >= 0; i--)

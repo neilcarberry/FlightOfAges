@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using SkyAges.Core;
 using UnityEngine;
@@ -30,13 +31,15 @@ namespace SkyAges.Gameplay
         public bool ProneFlapAxis;                   // arms hinge around local Y (the prone caveman)
         public float PlayerRadius = 0.8f;            // hit circle before ModelScale
         public SceneryDef Scenery;
+        /// <summary>Optional opening scene for a level: the player is launched from a height. Null = the level just starts.</summary>
+        public Func<int, LaunchDef> Launch;
         public string BossName { get { return ContentDb.Bosses.Get(BossId).Name; } }
     }
 
     // ------------------------------------------------------------------ enemies
     public class EnemyCtx
     {
-        public EraDef Era; public float Speed, BaseHp; public Color Tint;
+        public EraDef Era; public float Speed; public Color Tint;
     }
 
     public class WaveCtx
@@ -66,6 +69,20 @@ namespace SkyAges.Gameplay
         System.Collections.IEnumerator Run(BossBrain boss, int phase);
     }
 
+    /// <summary>
+    /// How a boss fight plays out: the side-on duel (default), a top-down orbit, a trench chase... A stage owns the
+    /// fight loop, the arena rules while the boss is alive, and cleaning up after itself.
+    /// </summary>
+    /// <summary>Optional: a stage that stages its own death scene (the boss crashes, sinks...) before the arena is restored.</summary>
+    public interface IDyingStage { IEnumerator Dying(BossBrain b); }
+
+    public interface IBossStage
+    {
+        System.Collections.IEnumerator Fight(BossBrain boss);   // the whole fight, from entrance to death
+        void Tick(BossBrain boss, float dt);                    // idle behaviour every frame while alive
+        void Exit(BossBrain boss);                              // restore arena rules and remove any decor (idempotent)
+    }
+
     public class BossDef : IHasId
     {
         public string Id { get; set; }
@@ -74,12 +91,16 @@ namespace SkyAges.Gameplay
         public Vector2 Half = new Vector2(3.5f, 2f);
         public Color ShotColor = Color.red, WarnColor = Color.red;
         public Func<List<IBossPattern>> Patterns;
+        /// <summary>Fight style. Left out = the classic side-on duel.</summary>
+        public Func<IBossStage> Stage;
+        /// <summary>Seconds of ordinary waves before the boss appears on this boss level.</summary>
+        public float LeadTime = 9f;
     }
 
     // ------------------------------------------------------------------ upgrades
     public class UpgradeCtx
     {
-        public Entity Player; public PlayerStats Stats; public EraDef Era; public UpgradeDef Def;
+        public Entity Player; public PlayerStats Stats; public UpgradeDef Def;
     }
 
     /// <summary>Reusable effect (e.g. "extra projectile"). Era upgrades are themed wrappers around these.</summary>
@@ -110,6 +131,14 @@ namespace SkyAges.Gameplay
         public PieceKind Kind; public Anchor Anchor;
         public float ZMin, ZMax, Spacing, SMin = 1, SMax = 1, YMin, YMax;
         public Color Color; public bool Glow;
+    }
+
+    public enum LaunchStyle { Rock, Grass, Stone, Snow }
+
+    /// <summary>Where a level begins: a high place to leap from. `Height` is how far you fall before levelling out.</summary>
+    public class LaunchDef
+    {
+        public string Name; public float Height; public LaunchStyle Style; public Color Body, Top;
     }
 
     public class SceneryDef

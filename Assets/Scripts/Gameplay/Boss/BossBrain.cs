@@ -6,15 +6,20 @@ using UnityEngine;
 namespace SkyAges.Gameplay
 {
     /// <summary>
-    /// Drives a boss: flies in, then cycles through its attack patterns (faster as health drops), hovers, and dies
-    /// with a big explosion. Patterns are plain <see cref="IBossPattern"/> coroutines that use this class's helpers.
+    /// Drives a boss. The boss's <see cref="IBossStage"/> decides what the fight looks like (side duel, top-down orbit,
+    /// trench chase...); this class holds what every fight shares: health phases, the attack helpers, the hit flash and
+    /// the big explosion on death. Attacks are plain <see cref="IBossPattern"/> coroutines.
     /// </summary>
     public class BossBrain : EntityComponent
     {
         public BossDef Def;
         public float RestX, TargetY;
         public Health Hp { get; private set; }
-        List<IBossPattern> patterns; Transform model; float t; bool dead;
+        public IBossStage Stage { get; private set; }
+        public IList<IBossPattern> Patterns { get { return patterns; } }
+        public bool Dead { get { return dead; } }
+        public float Age { get; private set; }
+        List<IBossPattern> patterns; Transform model; bool dead, exited; Coroutine fight, attack;
 
         public int Phase { get { float r = Hp.Fraction; return r > 0.66f ? 0 : r > 0.33f ? 1 : 2; } }
         public Color ShotColor { get { return Def.ShotColor; } }
@@ -27,11 +32,12 @@ namespace SkyAges.Gameplay
         public override void OnStart()
         {
             Hp = E.Get<Health>(); patterns = Def.Patterns();
+            Stage = Def.Stage != null ? Def.Stage() : new SideStage();
             model = Prim.Find(E.Visual, "model");
             RestX = Arena.HalfW - E.Half.x - 1.5f;
             Hp.Damaged += (h, d) => { punch = 0.06f; };
             Hp.Died += (h, d) => StartCoroutine(Die());
-            StartCoroutine(Fight());
+            fight = StartCoroutine(Stage.Fight(this));
         }
 
         float punch;
@@ -42,44 +48,43 @@ namespace SkyAges.Gameplay
             while (s > 0) { s -= GameTime.Delta; yield return null; }
         }
 
-        IEnumerator Fight()
+        /// <summary>Start an attack. Yield the result to wait for it; <see cref="StopAttack"/> cuts it short.</summary>
+        public Coroutine Attack(IBossPattern p, int phase)
         {
-            Fx.Say(Def.Name, "WARNING");
-            while (E.Pos.x > RestX) { E.Pos.x -= 7f * GameTime.Delta; yield return null; }
-            Hp.Targetable = true;
-            yield return Wait(1f);
-            int i = 0;
-            while (!dead)
-            {
-                var p = patterns[i++ % patterns.Count];
-                int ph = Phase;
-                yield return StartCoroutine(p.Run(this, ph));
-                yield return Wait(Mathf.Lerp(1.6f, 0.7f, ph / 2f));
-            }
+            StopAttack();
+            attack = StartCoroutine(p.Run(this, phase));
+            return attack;
         }
+        public void StopAttack() { if (attack != null) StopCoroutine(attack); attack = null; }
 
         public override void Tick(float dt)
         {
-            t += dt;
-            if (dead || !Hp.Targetable) return;
-            // idle hover: drift toward TargetY, which wanders unless a pattern set it
-            if (Mathf.Abs(TargetY - E.Pos.y) < 0.3f || t % 5f < dt) TargetY = Random.Range(-Arena.HalfH * 0.4f, Arena.HalfH * 0.4f);
-            E.Pos.y = Mathf.MoveTowards(E.Pos.y, TargetY, (2.5f + Phase) * dt);
+            Age += dt;
+            if (dead) return;
+            Stage.Tick(this, dt);
             punch -= dt;
             if (model != null) model.localScale = Vector3.one * (1f + (punch > 0 ? 0.04f : 0f));
         }
 
+        void ExitStage() { if (!exited && Stage != null) { exited = true; Stage.Exit(this); } }
+        public override void OnDespawn() { ExitStage(); }
+
         IEnumerator Die()
         {
             dead = true; Hp.Targetable = false;
+            if (fight != null) StopCoroutine(fight);        // a dying boss stops attacking
+            StopAttack();
             Hostiles.Clear();
-            for (int i = 0; i < 18; i++)
+            var dying = Stage as IDyingStage;
+            if (dying != null) for (var it = dying.Dying(this); it.MoveNext();) yield return it.Current;     // its own death scene first
+            ExitStage();                                    // then the trench opens / the ring fades
+            for (int i = 0; i < (dying != null ? 0 : 18); i++)
             {
-                Fx.Burst(E.Pos + new Vector2(Random.Range(-E.Half.x, E.Half.x), Random.Range(-E.Half.y, E.Half.y)), new Color(1f, 0.6f, 0.2f), 10, 9f, 0.6f);
+                Fx.Burst(E.Pos + new Vector2(Random.Range(-E.Half.x, E.Half.x), Random.Range(-E.Half.y, E.Half.y)), new Color(1f, 0.6f, 0.2f), 10, 9f, 0.6f, E.Depth);
                 Fx.Shake(0.4f);
                 float w = 0.12f; while (w > 0) { w -= Time.deltaTime; yield return null; }
             }
-            Fx.Burst(E.Pos, Color.white, 60, 14f, 0.7f);
+            Fx.Burst(E.Pos, Color.white, 60, 14f, 0.7f, E.Depth);
             Rewards.AddScore(5000);
             Run.Boss = null;
             E.Despawn();

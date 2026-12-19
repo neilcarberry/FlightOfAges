@@ -25,6 +25,7 @@ namespace SkyAges.Content
             era.PlayerModel = () => BuildPlayer(era);
             era.EnemyModel = tint => Creatures.Enemy(0, tint);
             era.Scenery = Scenery(era);
+            era.Launch = LaunchFor;
 
             ContentDb.Bosses.Add(new BossDef
             {
@@ -39,6 +40,20 @@ namespace SkyAges.Content
             Mechanics.Add(0, Mechanics.Burn, "Fire Torch", "Flaming stones.");
             Mechanics.Add(0, Mechanics.Shield, "Mammoth Hide", "A thick hide cloak.");
             Mechanics.Add(0, Mechanics.Bomb, "Thunder Drum", "Call down the storm.");
+        }
+
+        /// <summary>Every level starts with a leap, each from higher than the last: a rock, a crag, a hill, then mountains.</summary>
+        static LaunchDef LaunchFor(int level)
+        {
+            switch (Mathf.Clamp(level, 0, 5))
+            {
+                case 0: return new LaunchDef { Name = "a big rock", Height = 4f, Style = LaunchStyle.Rock, Body = C(0x8A8173), Top = C(0xA39A8A) };
+                case 1: return new LaunchDef { Name = "a rocky crag", Height = 9f, Style = LaunchStyle.Rock, Body = C(0x7A6F62), Top = C(0x8E8473) };
+                case 2: return new LaunchDef { Name = "a grassy hill", Height = 15f, Style = LaunchStyle.Grass, Body = C(0x7A5A38), Top = C(0x6E9B3F) };
+                case 3: return new LaunchDef { Name = "a mountain", Height = 24f, Style = LaunchStyle.Stone, Body = C(0x6F6A66), Top = C(0x857F79) };
+                case 4: return new LaunchDef { Name = "a great mountain", Height = 34f, Style = LaunchStyle.Stone, Body = C(0x5E5A5E), Top = C(0xE8EEF2) };
+                default: return new LaunchDef { Name = "a snowy mountain", Height = 44f, Style = LaunchStyle.Snow, Body = C(0x55505A), Top = C(0xF4F8FB) };
+            }
         }
 
         static SceneryDef Scenery(EraDef e)
@@ -70,8 +85,11 @@ namespace SkyAges.Content
             Part(head, Sph, new Vector3(0.25f, 0.07f, -0.15f), Vector3.one * 0.11f, new Color(0.08f, 0.05f, 0.03f));
             Part(head, Cube, new Vector3(0.3f, -0.04f, 0), new Vector3(0.12f, 0.1f, 0.09f), skin * 0.85f);
             Part(head, Cube, new Vector3(0.24f, 0.15f, 0), new Vector3(0.1f, 0.05f, 0.4f), hair);
-            PartT(pose, Cube, new Vector3(-0.1f, -1f, 0.1f), new Vector3(0.22f, 0.8f, 0.22f), "skin", skin);
-            PartT(pose, Cube, new Vector3(-0.1f, -1f, -0.1f), new Vector3(0.22f, 0.8f, 0.22f), "skin", skin);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var leg = Pivot(pose, side < 0 ? "legL" : "legR", new Vector3(-0.1f, -0.6f, -side * 0.1f));      // hinged at the hip
+                PartT(leg, Cube, new Vector3(0, -0.4f, 0), new Vector3(0.22f, 0.8f, 0.22f), "skin", skin);
+            }
             for (int side = -1; side <= 1; side += 2)
             {
                 var arm = Pivot(pose, side < 0 ? "wingL" : "wingR", new Vector3(0, 0.35f, side * 0.3f));

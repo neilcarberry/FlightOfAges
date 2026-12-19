@@ -47,10 +47,10 @@ namespace SkyAges.Content
             Prim.Era = 3;
             var root = new GameObject("Boss").transform; var m = Pivot(root, "model", Zero);
             var h = new Color(0.5f, 0.55f, 0.5f);
-            Part(m, Cap, Zero, new Vector3(2f, 4.5f, 2f), h, new Vector3(0, 0, 90));
-            Part(m, Cube, Zero, new Vector3(2.4f, 0.3f, 10f), h);
-            Part(m, Cube, new Vector3(4.3f, 0.9f, 0), new Vector3(1.4f, 1.8f, 0.2f), h);
-            Part(m, Cube, new Vector3(4.5f, 0.2f, 0), new Vector3(1.4f, 0.2f, 4f), h);
+            PartT(m, Cap, Zero, new Vector3(2f, 4.5f, 2f), "camo", h, new Vector3(0, 0, 90));
+            PartT(m, Cube, Zero, new Vector3(2.4f, 0.3f, 10f), "metal", h);
+            PartT(m, Cube, new Vector3(4.3f, 0.9f, 0), new Vector3(1.4f, 1.8f, 0.2f), "camo", h);
+            PartT(m, Cube, new Vector3(4.5f, 0.2f, 0), new Vector3(1.4f, 0.2f, 4f), "metal", h);
             Part(m, Sph, new Vector3(-3.4f, 0.3f, 0), new Vector3(1.4f, 1.1f, 1.1f), new Color(0.5f, 0.75f, 0.9f));
             Part(m, Sph, new Vector3(0, 0.9f, 0), new Vector3(1.2f, 0.8f, 1.2f), new Color(1f, 0.3f, 0.2f), default(Vector3), true, "core");
             for (int i = -2; i <= 2; i++)

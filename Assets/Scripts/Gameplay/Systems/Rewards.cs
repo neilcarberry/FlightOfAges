@@ -18,7 +18,6 @@ namespace SkyAges.Gameplay
         {
             int shards = Mathf.Max(1, n / 10);
             Run.Score += n; Run.LevelShards += shards; Progress.Shards += shards;
-            EventBus.Publish(new ScoreEarned { Score = n, Shards = shards });
         }
 
         static void OnKilled(EntityKilled k)

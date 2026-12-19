@@ -16,9 +16,16 @@ namespace SkyAges.Gameplay
         public int MenuEra, HubEra = -1, HubLevel, HubView;
         public string BannerTitle = "", BannerSub = ""; public float BannerT;
         public LevelRunner Runner { get; private set; }
+        public LaunchIntro Intro { get; private set; }
         public float LevelTime { get { return Runner != null ? Runner.LevelTime : 0f; } }
 
         GameView view; SceneryRenderer scenery; float shake, deadT = -1f;
+
+        void OnDestroy()
+        {
+            if (I == this) I = null;
+            if (scenery != null) Destroy(scenery.gameObject);
+        }
 
         void Awake()
         {
@@ -53,6 +60,8 @@ namespace SkyAges.Gameplay
         {
             Run.Player = null; Run.Boss = null; deadT = -1f;
             if (Runner != null) { World.Instance.RemoveSystem(Runner); Runner.Dispose(); Runner = null; }
+            if (Intro != null) { World.Instance.RemoveSystem(Intro); Intro.Dispose(); Intro = null; }
+            Arena.Intro = false; Arena.GroundDrop = 0f;
             World.Instance.Clear();
         }
 
@@ -85,9 +94,11 @@ namespace SkyAges.Gameplay
             BuildScenery(eraIndex);
             Arena.Scroll = era.ScrollSpeed + level * 0.25f;
             Run.Player = PlayerFactory.Create(era);
+            string sub = Run.IsBossLevel ? "Boss level!" : era.Subtitle;
+            if (era.Launch != null) { Intro = new LaunchIntro(era, level, Run.Player); World.Instance.AddSystem(Intro); if (!Run.IsBossLevel) sub = "Leap from " + Intro.Def.Name; }
             Runner = new LevelRunner(); World.Instance.AddSystem(Runner);
             SetState(GameState.Playing);
-            Fx.Say(era.Name + "  " + (level + 1) + "-" + era.Levels, Run.IsBossLevel ? "Boss level!" : era.Subtitle);
+            Fx.Say(era.Name + "  " + (level + 1) + "-" + era.Levels, sub);
         }
 
         void FinishLevel()

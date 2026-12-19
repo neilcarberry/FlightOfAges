@@ -6,11 +6,11 @@ namespace SkyAges.Gameplay
     /// <summary>Static helpers for spawning cosmetic effects.</summary>
     public static class Fx
     {
-        public static void Burst(Vector2 pos, Color c, int count, float power = 6f, float size = 0.3f)
+        public static void Burst(Vector2 pos, Color c, int count, float power = 6f, float size = 0.3f, float depth = 0f)
         {
             for (int i = 0; i < count; i++)
             {
-                var e = Entity.Create("debris", Team.Neutral, pos);
+                var e = Entity.Create("debris", Team.Neutral, pos); e.Depth = depth;
                 var v = Prim.Part(null, Prim.Cube, Vector3.zero, Vector3.one * size * Random.Range(0.5f, 1.4f), c, Random.insideUnitSphere * 360f, true);
                 e.SetVisual(v);
                 var d = e.Add<Debris>(); d.Vel = Random.insideUnitSphere * power; d.Life = Random.Range(0.4f, 0.9f);
@@ -39,13 +39,39 @@ namespace SkyAges.Gameplay
     public class DeathBurst : EntityComponent
     {
         public Color Color = Color.white; public float Size = 0.3f;
-        public override void OnStart() { E.Get<Health>().Died += (h, d) => { Fx.Burst(E.Pos, Color, 12, 7f, Size); Fx.Burst(E.Pos, new Color(1f, 0.7f, 0.2f), 6, 5f, 0.4f); }; }
+        public override void OnStart() { E.Get<Health>().Died += (h, d) => { Fx.Burst(E.Pos, Color, 12, 7f, Size, E.Depth); Fx.Burst(E.Pos, new Color(1f, 0.7f, 0.2f), 6, 5f, 0.4f, E.Depth); }; }
     }
 
     /// <summary>White sparks whenever the entity is hit.</summary>
     public class DamageSparks : EntityComponent
     {
-        public override void OnStart() { E.Get<Health>().Damaged += (h, d) => Fx.Burst(E.Pos, Color.white, 3, 4f, 0.15f); }
+        public override void OnStart() { E.Get<Health>().Damaged += (h, d) => Fx.Burst(E.Pos, Color.white, 3, 4f, 0.15f, E.Depth); }
+    }
+
+    /// <summary>
+    /// A closing ring that marks where a shot will land (used when something fires at you from behind the camera).
+    /// Harmless: it is a neutral entity with no collision.
+    /// </summary>
+    public class WarnRing : EntityComponent
+    {
+        public float Life = 0.7f; float t;
+        public static void Spawn(Vector2 at, float depth, float seconds, Color c)
+        {
+            var e = Entity.Create("warning", Team.Neutral, at); e.Depth = depth;
+            var root = new GameObject("WarnRing").transform;
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * 30f, r = a * Mathf.Deg2Rad;
+                Prim.Part(root, Prim.Cube, new Vector3(Mathf.Cos(r), Mathf.Sin(r), 0) * 1.1f, new Vector3(0.12f, 0.4f, 0.12f), c, new Vector3(0, 0, a), true);
+            }
+            e.SetVisual(root); e.Add<WarnRing>().Life = seconds;
+        }
+        public override void Tick(float dt)
+        {
+            t += dt; float k = t / Life;
+            if (k >= 1f) { E.Despawn(); return; }
+            E.Visual.localScale = Vector3.one * Mathf.Lerp(2.2f, 0.9f, k);           // it closes in on the impact point
+        }
     }
 
     /// <summary>World-space health bar that appears once a tough enemy has taken damage.</summary>

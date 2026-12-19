@@ -48,12 +48,12 @@ namespace SkyAges.Content
             Prim.Era = 2;
             var root = new GameObject("Boss").transform; var m = Pivot(root, "model", Zero);
             var red = new Color(0.75f, 0.2f, 0.2f);
-            Part(m, Sph, Zero, new Vector3(9f, 3.4f, 3.4f), new Color(0.55f, 0.58f, 0.62f));
-            Part(m, Cube, new Vector3(0, -2.3f, 0), new Vector3(2.6f, 0.9f, 1.3f), new Color(0.35f, 0.25f, 0.18f));
+            PartT(m, Sph, Zero, new Vector3(9f, 3.4f, 3.4f), "fabric", new Color(0.55f, 0.58f, 0.62f));
+            PartT(m, Cube, new Vector3(0, -2.3f, 0), new Vector3(2.6f, 0.9f, 1.3f), "wood", new Color(0.35f, 0.25f, 0.18f));
             Part(m, Cube, new Vector3(0, -1.7f, 0), new Vector3(0.15f, 0.8f, 0.15f), Color.gray);
-            Part(m, Cube, new Vector3(4.2f, 1.2f, 0), new Vector3(1.6f, 1.6f, 0.15f), red);
-            Part(m, Cube, new Vector3(4.2f, -1.2f, 0), new Vector3(1.6f, 1.6f, 0.15f), red);
-            Part(m, Cube, new Vector3(4.2f, 0, 1.2f), new Vector3(1.6f, 0.15f, 1.6f), red);
+            PartT(m, Cube, new Vector3(4.2f, 1.2f, 0), new Vector3(1.6f, 1.6f, 0.15f), "metal", red);
+            PartT(m, Cube, new Vector3(4.2f, -1.2f, 0), new Vector3(1.6f, 1.6f, 0.15f), "metal", red);
+            PartT(m, Cube, new Vector3(4.2f, 0, 1.2f), new Vector3(1.6f, 0.15f, 1.6f), "metal", red);
             Part(m, Sph, new Vector3(-2.4f, -0.4f, 0), new Vector3(1.4f, 1.4f, 3.6f), new Color(1f, 0.55f, 0.2f), default(Vector3), true, "core");
             for (int i = 0; i < 2; i++)
                 Part(m, Cyl, new Vector3(-1f + i * 3f, -1.4f, 1.9f), new Vector3(0.7f, 0.1f, 0.7f), Color.black, new Vector3(90, 0, 0)).name = "prop";

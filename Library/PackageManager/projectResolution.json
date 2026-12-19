@@ -28,6 +28,15 @@
       "source": "registry",
       "testable": false
     },
+    "com.unity.test-framework@1.9.0": {
+      "name": "com.unity.test-framework",
+      "displayName": "Test Framework",
+      "resolvedPath": "H:\\Code\\source\\unity-template\\SkyAges\\Library\\PackageCache\\com.unity.test-framework@952f6b43970a",
+      "fingerprint": "952f6b43970a157f33d81fa479a4e0bb6e514fd8",
+      "version": "1.9.0",
+      "source": "builtin",
+      "testable": false
+    },
     "com.unity.ide.visualstudio@2.0.29": {
       "name": "com.unity.ide.visualstudio",
       "displayName": "Visual Studio Editor",
@@ -366,6 +375,15 @@
       "source": "builtin",
       "testable": false
     },
+    "com.unity.ext.nunit@2.1.1": {
+      "name": "com.unity.ext.nunit",
+      "displayName": "Custom NUnit",
+      "resolvedPath": "H:\\Code\\source\\unity-template\\SkyAges\\Library\\PackageCache\\com.unity.ext.nunit@f6178be85c6e",
+      "fingerprint": "f6178be85c6e316d675e3a12beb97f44a0c93e68",
+      "version": "2.1.1",
+      "source": "builtin",
+      "testable": false
+    },
     "com.unity.render-pipelines.core@17.7.0": {
       "name": "com.unity.render-pipelines.core",
       "displayName": "Scriptable Render Pipeline Core",
@@ -449,30 +467,12 @@
       "source": "registry",
       "testable": false
     },
-    "com.unity.test-framework@1.9.0": {
-      "name": "com.unity.test-framework",
-      "displayName": "Test Framework",
-      "resolvedPath": "H:\\Code\\source\\unity-template\\SkyAges\\Library\\PackageCache\\com.unity.test-framework@952f6b43970a",
-      "fingerprint": "952f6b43970a157f33d81fa479a4e0bb6e514fd8",
-      "version": "1.9.0",
-      "source": "builtin",
-      "testable": false
-    },
     "com.unity.test-framework.performance@6.7.0": {
       "name": "com.unity.test-framework.performance",
       "displayName": "Performance testing API",
       "resolvedPath": "H:\\Code\\source\\unity-template\\SkyAges\\Library\\PackageCache\\com.unity.test-framework.performance@df7918ed21f5",
       "fingerprint": "df7918ed21f5af0ef2a76afc6bf76100e2d16a57",
       "version": "6.7.0",
-      "source": "builtin",
-      "testable": false
-    },
-    "com.unity.ext.nunit@2.1.1": {
-      "name": "com.unity.ext.nunit",
-      "displayName": "Custom NUnit",
-      "resolvedPath": "H:\\Code\\source\\unity-template\\SkyAges\\Library\\PackageCache\\com.unity.ext.nunit@f6178be85c6e",
-      "fingerprint": "f6178be85c6e316d675e3a12beb97f44a0c93e68",
-      "version": "2.1.1",
       "source": "builtin",
       "testable": false
     }

@@ -17,10 +17,6 @@ namespace SkyAges.Core
             object s; if (map.TryGetValue(typeof(T), out s)) return (T)s;
             throw new InvalidOperationException("Service not registered: " + typeof(T).Name);
         }
-        public static bool TryGet<T>(out T service) where T : class
-        {
-            object s; bool ok = map.TryGetValue(typeof(T), out s); service = ok ? (T)s : null; return ok;
-        }
         public static void Clear() { map.Clear(); }
     }
 }

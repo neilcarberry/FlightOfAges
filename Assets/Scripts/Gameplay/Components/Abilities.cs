@@ -88,8 +88,8 @@ namespace SkyAges.Gameplay
             for (int i = 0; i < enemies.Count; i++)
             {
                 var e = enemies[i]; if (!e.Alive) continue;
-                var h = e.Get<Health>(); if (h == null) continue;
                 if (e.Kind == "shot" || e.Kind == "column") { Fx.Burst(e.Pos, Run.Era.Accent, 2, 3f, 0.2f); e.Despawn(); continue; }
+                var h = e.Get<Health>(); if (h == null) continue;
                 if (e.Half.x > 0) { if (h.Targetable) h.Damage(h.Max * 0.05f + 8f * dmg, E, true); }
                 else h.Damage(8f * dmg, E, true);
             }
@@ -158,7 +158,9 @@ namespace SkyAges.Gameplay
                 if (shoot)
                 {
                     var s = era.Shot;
-                    var p = Projectile.Spawn(Team.Player, cur + new Vector2(0.6f, 0), new Vector2(18f, 0), s.Color, 0.25f, 0.6f * stats.Damage, s.Oval, E);
+                    Projectile p;
+                    if (Arena.ForwardView) p = Projectile.Spawn3(Team.Player, cur, 0.5f, Vector2.zero, 26f, s.Color, 0.3f, 0.6f * stats.Damage, s.Oval, E);
+                    else p = Projectile.Spawn(Team.Player, cur + new Vector2(0.6f, 0), new Vector2(18f, 0), s.Color, 0.25f, 0.6f * stats.Damage, s.Oval, E);
                     p.Life = 2f; p.Burn = stats.Burn; p.Homing = stats.Homing; p.Gravity = s.Gravity;
                 }
             }

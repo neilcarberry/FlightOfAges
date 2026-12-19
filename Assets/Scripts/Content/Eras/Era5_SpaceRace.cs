@@ -29,7 +29,9 @@ namespace SkyAges.Content
             {
                 Id = "bastion", Name = "ORBITAL BASTION", Model = BuildBoss, Half = new Vector2(3.4f, 3.4f),
                 ShotColor = new Color(1f, 0.35f, 0.25f), WarnColor = new Color(1f, 0.35f, 0.25f),
-                Patterns = () => new List<IBossPattern> { new RingPattern(), new LightningPattern(), new MinionsPattern(), new SpreadPattern() }
+                // the fight goes top-down around the station
+                Stage = () => new OrbitStage(), LeadTime = 26f,
+                Patterns = () => new List<IBossPattern> { new OrbitSpiralPattern(), new OrbitGapRingPattern(), new OrbitFanPattern() }
             });
 
             Mechanics.Add(5, Mechanics.Shield, "Plasma Barrier", "A crackling energy field.");
@@ -45,14 +47,14 @@ namespace SkyAges.Content
             Prim.Era = 5;
             var root = new GameObject("Boss").transform; var m = Pivot(root, "model", Zero);
             var h = new Color(0.7f, 0.72f, 0.78f);
-            Part(m, Cyl, Zero, new Vector3(2.5f, 2.2f, 2.5f), h, new Vector3(90, 0, 0));
-            Part(m, Cube, Zero, new Vector3(12f, 0.25f, 0.5f), h);
-            Part(m, Cube, Zero, new Vector3(0.5f, 8f, 0.25f), h);
-            Part(m, Cyl, Zero, new Vector3(7f, 0.15f, 7f), new Color(0.35f, 0.4f, 0.55f), new Vector3(90, 0, 0));
+            PartT(m, Cyl, Zero, new Vector3(2.5f, 2.2f, 2.5f), "hull", h, new Vector3(90, 0, 0));
+            PartT(m, Cube, Zero, new Vector3(12f, 0.25f, 0.5f), "metal", h);
+            PartT(m, Cube, Zero, new Vector3(0.5f, 8f, 0.25f), "metal", h);
+            PartT(m, Cyl, Zero, new Vector3(7f, 0.15f, 7f), "metal", new Color(0.35f, 0.4f, 0.55f), new Vector3(90, 0, 0));
             Part(m, Sph, Zero, Vector3.one * 1.8f, new Color(1f, 0.35f, 0.25f), default(Vector3), true, "core");
             for (int i = -1; i <= 1; i += 2)
             {
-                Part(m, Cube, new Vector3(i * 5f, 0, 0), new Vector3(2f, 4f, 0.1f), new Color(0.15f, 0.25f, 0.6f));
+                PartT(m, Cube, new Vector3(i * 5f, 0, 0), new Vector3(2f, 4f, 0.1f), "solar", new Color(0.15f, 0.25f, 0.6f));
                 Part(m, Sph, new Vector3(i * 2f, 0, 1.4f), Vector3.one * 0.4f, new Color(0.3f, 1f, 0.5f), default(Vector3), true);
             }
             return root;

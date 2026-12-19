@@ -18,6 +18,7 @@ namespace SkyAges.Editor
             Make("Flat", "Universal Render Pipeline/Lit", m => { m.SetFloat("_Smoothness", 0.1f); m.SetFloat("_Metallic", 0f); });
             Make("Glow", "Universal Render Pipeline/Unlit", null);
             Make("Sky", "Universal Render Pipeline/Unlit", null);
+            EnsureGhostMaterials();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var cam = new GameObject("Main Camera") { tag = "MainCamera" };
@@ -51,6 +52,32 @@ namespace SkyAges.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>Transparent twins of Flat and Glow, used by Prim.Ghost (e.g. the see-through trench boss). Created if missing.</summary>
+        [InitializeOnLoadMethod]
+        static void AutoEnsureGhostMaterials() { EditorApplication.delayCall += EnsureGhostMaterials; }
+
+        public static void EnsureGhostMaterials()
+        {
+            System.IO.Directory.CreateDirectory("Assets/Resources");
+            bool missing = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/FlatGhost.mat") == null || AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/GlowGhost.mat") == null;
+            if (!missing) return;
+            Make("FlatGhost", "Universal Render Pipeline/Lit", m => { m.SetFloat("_Smoothness", 0.1f); m.SetFloat("_Metallic", 0f); MakeTransparent(m); });
+            Make("GlowGhost", "Universal Render Pipeline/Unlit", MakeTransparent);
+            AssetDatabase.SaveAssets();
+        }
+
+        static void MakeTransparent(Material m)
+        {
+            m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f);                         // transparent, alpha blend
+            m.SetFloat("_SrcBlend", 5f); m.SetFloat("_DstBlend", 10f);                    // SrcAlpha, OneMinusSrcAlpha
+            m.SetFloat("_SrcBlendAlpha", 1f); m.SetFloat("_DstBlendAlpha", 10f);
+            m.SetFloat("_ZWrite", 0f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.DisableKeyword("_ALPHATEST_ON");
+            m.SetShaderPassEnabled("ShadowCaster", false);
+            m.renderQueue = 3000;
+        }
+
         static void Make(string name, string shader, System.Action<Material> tweak)
         {
             string path = "Assets/Resources/" + name + ".mat";
@@ -65,6 +92,7 @@ namespace SkyAges.Editor
         [MenuItem("Sky Ages/Build Windows Player")]
         public static void BuildWindows()
         {
+            EnsureGhostMaterials();
             var opts = new BuildPlayerOptions { scenes = new[] { "Assets/Scenes/Main.unity" }, locationPathName = "Builds/SkyAges.exe", target = BuildTarget.StandaloneWindows64 };
             BuildPipeline.BuildPlayer(opts);
         }

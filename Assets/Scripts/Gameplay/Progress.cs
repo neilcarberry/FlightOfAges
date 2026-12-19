@@ -22,12 +22,27 @@ namespace SkyAges.Gameplay
         public void Flush() { PlayerPrefs.Save(); }
     }
 
+    /// <summary>Non-persistent save: used by debug launches and tests.</summary>
+    public class MemoryStore : ISaveStore
+    {
+        readonly Dictionary<string, object> d = new Dictionary<string, object>();
+        public int GetInt(string k, int f) { object o; return d.TryGetValue(k, out o) ? (int)o : f; }
+        public void SetInt(string k, int v) { d[k] = v; }
+        public string GetString(string k, string f) { object o; return d.TryGetValue(k, out o) ? (string)o : f; }
+        public void SetString(string k, string v) { d[k] = v; }
+        public void Delete(string k) { d.Remove(k); }
+        public void Flush() { }
+    }
+
     /// <summary>Persistent progression: unlocked levels, Sky Shards and upgrade levels.</summary>
     public static class Progress
     {
         const string KeyUnlocked = "SkyAges.unlocked", KeyUpgrades = "SkyAges.up2", KeyShards = "SkyAges.shards";
         static readonly Dictionary<string, int> levels = new Dictionary<string, int>();
         static int shards; static bool loaded;
+
+        /// <summary>Forget cached values so the next access re-reads the save store.</summary>
+        public static void Reload() { loaded = false; }
 
         static ISaveStore Store { get { return Services.Get<ISaveStore>(); } }
 

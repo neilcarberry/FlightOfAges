@@ -11,7 +11,6 @@ namespace SkyAges.Core
     public static class GameTime
     {
         public static bool Paused, Frozen;
-        public static float Elapsed;
         /// <summary>Simulation delta: zero whenever gameplay is not running.</summary>
         public static float Delta { get { return Paused ? 0f : Time.deltaTime; } }
         /// <summary>Delta for cosmetic things (debris, scenery) that keep going except during a hard pause.</summary>

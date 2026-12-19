@@ -20,8 +20,8 @@ namespace SkyAges.UI
             var p = Run.Player;
             if (p != null && p.Alive)
             {
-                var hp = p.Get<Health>(); var stats = p.Get<PlayerStats>();
-                for (int i = 0; i < stats.MaxHp; i++) Fill(new Rect(20 + i * 34, 44, 28, 20), i < hp.Hp ? new Color(0.95f, 0.3f, 0.3f) : new Color(0, 0, 0, 0.5f));
+                var hp = p.Get<Health>();
+                for (int i = 0; i < hp.Max; i++) Fill(new Rect(20 + i * 34, 44, 28, 20), i < hp.Hp ? new Color(0.95f, 0.3f, 0.3f) : new Color(0, 0, 0, 0.5f));
                 float ay = 72;
                 foreach (var item in p.GetAll<IHudItem>())
                 {

@@ -13,12 +13,16 @@ namespace SkyAges.Core
     public class Entity : MonoBehaviour
     {
         public Vector2 Pos, Vel;
+        /// <summary>
+        /// Distance along the view axis (0 = the play plane). Only the straight-ahead trench fight uses it: things far
+        /// down the trench have a large Depth and only collide with things at about the same depth.
+        /// </summary>
+        public float Depth, DepthReach = 1f;
         public float Radius = 0.5f;
         /// <summary>If non-zero the entity collides as a box (bosses) instead of a circle.</summary>
         public Vector2 Half;
         public Team Team;
         public string Kind = "";
-        public int EraIndex;
         public Transform Visual { get; private set; }
         public bool Alive { get; private set; }
         /// <summary>Disabled entities are not ticked and are hidden (e.g. the player after dying).</summary>
@@ -45,6 +49,13 @@ namespace SkyAges.Core
             visual.localPosition = Vector3.zero;
         }
 
+        /// <summary>Take a component off this entity again (e.g. an ability that only exists for one boss fight).</summary>
+        public void Remove(EntityComponent c)
+        {
+            if (c == null) return;
+            Components.Remove(c); Destroy(c);
+        }
+
         public T Add<T>() where T : EntityComponent
         {
             var c = gameObject.AddComponent<T>();
@@ -60,8 +71,6 @@ namespace SkyAges.Core
             return null;
         }
 
-        public bool Has<T>() where T : class { return Get<T>() != null; }
-
         public List<T> GetAll<T>() where T : class
         {
             var r = new List<T>();
@@ -75,10 +84,8 @@ namespace SkyAges.Core
             Alive = false;
             for (int i = 0; i < Components.Count; i++) if (Components[i] != null) Components[i].OnDespawn();
             World.Instance.Unregister(this);
-            EventBus.Publish(new EntityDespawned { Entity = this });
             Destroy(gameObject);
         }
     }
 
-    public struct EntityDespawned { public Entity Entity; }
 }

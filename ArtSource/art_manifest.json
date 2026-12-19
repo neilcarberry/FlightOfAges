@@ -35,6 +35,105 @@
       "id": "e0_bone",
       "prompt": "cracked cream-white bone surface with fine hairline cracks and tiny red ochre specks, edge to edge, low contrast",
       "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, "
+    },
+    {
+      "id": "e1_canvas",
+      "prompt": "rough cream linen sailcloth with visible weave and a few faded stitched patches, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e1_wood",
+      "prompt": "weathered oak planks with long wood grain lines and a few knots in warm brown, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e1_scales",
+      "prompt": "small overlapping rounded dragon scales in forest green and olive with dark green outlines, scale pattern"
+    },
+    {
+      "id": "e1_membrane",
+      "prompt": "stretched leathery dragon wing skin in deep crimson with fine darker branching veins, low contrast, soft mottled red",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e1_bone",
+      "prompt": "cracked ivory bone surface with fine hairline cracks and tiny dark specks, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, "
+    },
+    {
+      "id": "e2_fabric",
+      "prompt": "doped aircraft canvas in cream with fine fabric weave and faint stitched seams, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e2_wood",
+      "prompt": "polished varnished spruce wood with fine straight grain lines in honey brown, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e2_metal",
+      "prompt": "riveted grey painted sheet metal with rows of small rivets and faint scratches, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e3_metal",
+      "prompt": "bare polished aluminium aircraft skin panels with thin dark panel lines and tiny rivets, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e3_camo",
+      "prompt": "olive drab and khaki army camouflage paint pattern with soft irregular blotches and slight paint wear, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e4_hull",
+      "prompt": "light grey fighter jet fuselage panels with thin panel seams, small access hatches and tiny stencil marks, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e4_stealth",
+      "prompt": "dark gunmetal matte stealth coating with subtle angular faceted panel lines, edge to edge, very low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e5_hull",
+      "prompt": "white ceramic spacecraft heat tiles in a grid with thin dark gaps and scorch marks, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e5_solar",
+      "prompt": "blue solar panel photovoltaic cells in a regular grid with thin silver lines, edge to edge",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e5_metal",
+      "prompt": "brushed steel space station plating with bolts and thin seams, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e6_hull",
+      "prompt": "sleek dark alien alloy hull plating with thin glowing cyan circuit lines, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e6_organic",
+      "prompt": "glossy dark purple insect chitin shell plates with faint orange bioluminescent veins, edge to edge, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
     }
   ]
 }

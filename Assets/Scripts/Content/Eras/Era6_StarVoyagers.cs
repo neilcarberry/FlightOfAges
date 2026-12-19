@@ -46,20 +46,20 @@ namespace SkyAges.Content
             Prim.Era = 6;
             var root = new GameObject("Boss").transform; var m = Pivot(root, "model", Zero);
             var o = new Color(0.25f, 0.4f, 0.2f); var glowC = new Color(0.5f, 1f, 0.3f);
-            Part(m, Sph, Zero, new Vector3(8f, 4f, 4f), o);
-            Part(m, Sph, new Vector3(-3.5f, 0, 0), new Vector3(3f, 2.4f, 2.4f), o * 1.2f);
+            PartT(m, Sph, Zero, new Vector3(8f, 4f, 4f), "organic", o);
+            PartT(m, Sph, new Vector3(-3.5f, 0, 0), new Vector3(3f, 2.4f, 2.4f), "organic", o * 1.2f);
             Part(m, Sph, Zero, new Vector3(2.4f, 2.4f, 4.4f), glowC, default(Vector3), true, "core");
             for (int i = 0; i < 6; i++)
             {
                 float a = i / 6f * Mathf.PI * 2f;
-                Part(m, Cube, new Vector3(2.5f + Mathf.Cos(a) * 1.2f, Mathf.Sin(a) * 2.4f, Mathf.Cos(a * 2) * 1.2f),
-                     new Vector3(3.5f, 0.35f, 0.35f), o * 0.8f, new Vector3(0, 0, Mathf.Sin(a) * 25f));
+                PartT(m, Cube, new Vector3(2.5f + Mathf.Cos(a) * 1.2f, Mathf.Sin(a) * 2.4f, Mathf.Cos(a * 2) * 1.2f),
+                     new Vector3(3.5f, 0.35f, 0.35f), "organic", o * 0.8f, new Vector3(0, 0, Mathf.Sin(a) * 25f));
                 Part(m, Sph, new Vector3(-1.6f + i * 0.8f, Mathf.Sin(a) * 2.2f, 1.5f), Vector3.one * 0.5f, glowC, default(Vector3), true);
             }
             for (int s = -1; s <= 1; s += 2)
             {
                 var w = Pivot(m, s < 0 ? "wingL" : "wingR", new Vector3(0, 0, s * 1.8f));
-                Part(w, Cube, new Vector3(0.5f, 0, s * 2.2f), new Vector3(3f, 0.2f, 4.5f), o * 0.9f, new Vector3(0, s * 20f, 0));
+                PartT(w, Cube, new Vector3(0.5f, 0, s * 2.2f), new Vector3(3f, 0.2f, 4.5f), "organic", o * 0.9f, new Vector3(0, s * 20f, 0));
             }
             return root;
         }

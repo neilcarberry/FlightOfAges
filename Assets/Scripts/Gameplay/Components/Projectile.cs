@@ -12,6 +12,7 @@ namespace SkyAges.Gameplay
         public float Damage = 1f, Life = 5f, Gravity;
         public int Pierce, Burn;           // extra enemies to pass through / burn level
         public float Homing;               // steering strength
+        public float DepthVel;             // speed along the view axis (straight-ahead trench view only)
         readonly List<Entity> alreadyHit = new List<Entity>();
 
         public static Projectile Spawn(Team team, Vector2 pos, Vector2 vel, Color c, float size = 0.35f, float damage = 1f, bool oval = true, Entity owner = null)
@@ -24,13 +25,28 @@ namespace SkyAges.Gameplay
             return p;
         }
 
+        /// <summary>A shot in the straight-ahead trench view: it flies along the view axis as well as across.</summary>
+        public static Projectile Spawn3(Team team, Vector2 pos, float depth, Vector2 vel, float depthVel, Color c, float size = 0.35f, float damage = 1f, bool oval = true, Entity owner = null)
+        {
+            var p = Spawn(team, pos, vel, c, size, damage, oval, owner);
+            p.E.Depth = depth; p.E.DepthReach = 0.5f; p.DepthVel = depthVel; p.Orient();
+            return p;
+        }
+
+        void Orient()
+        {
+            var d = new Vector3(Vel.x, Vel.y, DepthVel);
+            if (d.sqrMagnitude > 0.01f) E.Visual.rotation = Quaternion.FromToRotation(Vector3.right, d);
+        }
+
         public override void Tick(float dt)
         {
-            if (Homing > 0) Steer(dt);
+            if (Homing > 0) { if (DepthVel != 0f) SteerForward(dt); else Steer(dt); }
             Vel.y -= Gravity * dt;
             E.Pos += Vel * dt;
+            float prevDepth = E.Depth; E.Depth += DepthVel * dt;
             Life -= dt;
-            if (Life <= 0 || Mathf.Abs(E.Pos.x) > Arena.HalfW + 3 || Mathf.Abs(E.Pos.y) > Arena.HalfH + 3) { E.Despawn(); return; }
+            if (Life <= 0 || Mathf.Abs(E.Pos.x) > Arena.HalfW + 3 || Mathf.Abs(E.Pos.y) > Arena.HalfH + 3 || E.Depth > 140f || E.Depth < -30f) { E.Despawn(); return; }
 
             var list = World.Instance.TeamList(Overlap.Opposing(E.Team));
             for (int i = 0; i < list.Count; i++)
@@ -38,14 +54,32 @@ namespace SkyAges.Gameplay
                 var t = list[i];
                 if (!t.Alive || !t.Enabled || alreadyHit.Contains(t)) continue;
                 var h = t.Get<Health>();
-                if (h == null || !h.Alive || !h.Targetable || !Overlap.Test(E, t)) continue;
+                if (h == null || !h.Alive || !h.Targetable || !Overlap.TestXY(E, t) || !Overlap.DepthHit(E, prevDepth, t)) continue;
                 if (Burn > 0) Burning.Ignite(t, (0.5f + 0.5f * Burn) * Damage);
                 h.Damage(Damage, Owner);
                 bool isBox = t.Half.x > 0;
                 if (Pierce > 0 && !isBox) { Pierce--; alreadyHit.Add(t); continue; }
-                if (isBox) Fx.Burst(E.Pos, Color.white, 3, 4f, 0.15f);
+                if (isBox) Fx.Burst(E.Pos, Color.white, 3, 4f, 0.15f, E.Depth);
                 E.Despawn(); return;
             }
+        }
+
+        /// <summary>Straight-ahead view: steer the sideways velocity so the shot arrives on the nearest target ahead.</summary>
+        void SteerForward(float dt)
+        {
+            Entity best = null; float bestAhead = float.MaxValue; float dir = Mathf.Sign(DepthVel);
+            var list = World.Instance.TeamList(Overlap.Opposing(E.Team));
+            for (int i = 0; i < list.Count; i++)
+            {
+                var t = list[i]; if (!t.Alive) continue;
+                var h = t.Get<Health>(); if (h == null || !h.Targetable) continue;
+                float ahead = (t.Depth - E.Depth) * dir; if (ahead < 0.5f || ahead >= bestAhead) continue;
+                best = t; bestAhead = ahead;
+            }
+            if (best == null) return;
+            float time = Mathf.Max(0.05f, bestAhead / Mathf.Abs(DepthVel));
+            Vel = Vector2.MoveTowards(Vel, (best.Pos - E.Pos) / time, 40f * Homing * dt);
+            Orient();
         }
 
         /// <summary>Turn toward the nearest enemy in front of the shot.</summary>
