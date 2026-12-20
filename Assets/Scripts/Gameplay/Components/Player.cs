@@ -188,10 +188,11 @@ namespace SkyAges.Gameplay
     /// <summary>Reacts to the player being hit or killed: invulnerability frames, blinking, screen shake, death.</summary>
     public class PlayerView : EntityComponent
     {
-        Health health; float t;
+        Health health; float t; Renderer[] rends; int shown = -1;
         public override void OnStart()
         {
             health = E.Get<Health>();
+            rends = E.Visual.GetComponentsInChildren<Renderer>();
             health.Damaged += (h, d) =>
             {
                 health.Invuln = 1.6f;
@@ -209,7 +210,9 @@ namespace SkyAges.Gameplay
             t += dt;
             var dash = E.Get<DashAbility>();
             bool show = Arena.Intro || health.Invuln <= 0 || (dash != null && dash.Active) || Mathf.FloorToInt(t * 20f) % 2 == 0;
-            foreach (var r in E.Visual.GetComponentsInChildren<Renderer>()) r.enabled = show;
+            if (shown == (show ? 1 : 0)) return;                                // only touch the renderers when the blink flips
+            shown = show ? 1 : 0;
+            foreach (var r in rends) if (r != null) r.enabled = show;
         }
     }
 }

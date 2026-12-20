@@ -30,7 +30,8 @@ namespace SkyAges.Core
         public Transform Visual { get; private set; }
         public bool Alive { get; private set; }
         /// <summary>Disabled entities are not ticked and are hidden (e.g. the player after dying).</summary>
-        public bool Enabled { get { return View.Active; } set { View.Active = value; } }
+        public bool Enabled { get { return enabled && View.Exists; } set { enabled = value; View.Active = value; } }
+        bool enabled = true;        // mirrors the root's active state, so the hot loops never ask Unity
 
         internal readonly List<EntityComponent> Components = new List<EntityComponent>();
         internal Vector2 LastPos;
@@ -71,6 +72,7 @@ namespace SkyAges.Core
             var c = new T();
             c.Bind(this);
             Components.Add(c);
+            c.OnAdded();
             return c;
         }
 
@@ -94,7 +96,7 @@ namespace SkyAges.Core
             Alive = false;
             for (int i = 0; i < Components.Count; i++) Components[i].OnDespawn();
             World.Instance.Unregister(this);
-            View.Destroy();
+            View.Release();
         }
 
         public override string ToString() { return Kind + (Alive ? "" : " (despawned)"); }

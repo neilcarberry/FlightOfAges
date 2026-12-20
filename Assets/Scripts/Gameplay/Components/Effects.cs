@@ -29,7 +29,7 @@ namespace SkyAges.Gameplay
     public sealed class DebrisField : ISystem
     {
         struct Cube { public Transform T; public Renderer R; }
-        struct Bit { public Cube C; public Vector2 Pos, Vel; public float Depth, Life; }
+        struct Bit { public Cube C; public Vector2 Pos, Vel; public float Depth, Life; public Quaternion Rot; }
 
         static DebrisField current;
         readonly World world; readonly Transform root;
@@ -63,8 +63,9 @@ namespace SkyAges.Gameplay
             if (free.Count > 0) cube = free.Pop();
             else { var t = Prim.Part(root, Prim.Cube, Vector3.zero, Vector3.one, c, default(Vector3), true, "debris"); cube = new Cube { T = t, R = t.GetComponent<Renderer>() }; }
             cube.R.sharedMaterial = Prim.Mat(c, true); cube.R.enabled = true;
-            cube.T.position = new Vector3(pos.x, pos.y, depth); cube.T.localEulerAngles = euler; cube.T.localScale = Vector3.one * size;
-            live.Add(new Bit { C = cube, Pos = pos, Vel = vel, Depth = depth, Life = life });
+            var rot = Quaternion.Euler(euler);
+            cube.T.SetPositionAndRotation(new Vector3(pos.x, pos.y, depth), rot); cube.T.localScale = Vector3.one * size;
+            live.Add(new Bit { C = cube, Pos = pos, Vel = vel, Depth = depth, Life = life, Rot = rot });
         }
 
         public bool RunsWhilePaused { get { return true; } }
@@ -77,9 +78,9 @@ namespace SkyAges.Gameplay
                 b.Life -= dt;
                 if (b.Life <= 0) { Release(b.C); live[i] = live[live.Count - 1]; live.RemoveAt(live.Count - 1); continue; }
                 b.Pos += b.Vel * dt;
+                b.Rot *= Quaternion.Euler(300 * dt, 200 * dt, 0);          // = Transform.Rotate (local axes), without asking Unity
                 var t = b.C.T;
-                t.position = new Vector3(b.Pos.x, b.Pos.y, b.Depth);
-                t.Rotate(300 * dt, 200 * dt, 0);
+                t.SetPositionAndRotation(new Vector3(b.Pos.x, b.Pos.y, b.Depth), b.Rot);
                 t.localScale *= 1f - 1.5f * dt;
                 live[i] = b;
             }
@@ -137,8 +138,9 @@ namespace SkyAges.Gameplay
         public void Show()
         {
             if (bg != null || health.Max <= 2) return;
-            bg = Prim.Part(null, Prim.Cube, E.Pos, Vector3.one, Color.black, default(Vector3), true);
-            fg = Prim.Part(null, Prim.Cube, E.Pos, Vector3.one, new Color(0.9f, 0.25f, 0.2f), default(Vector3), true);
+            bg = ModelPool.Get("hpbar|bg", () => Prim.Part(null, Prim.Cube, Vector3.zero, Vector3.one, Color.black, default(Vector3), true));
+            fg = ModelPool.Get("hpbar|fg", () => Prim.Part(null, Prim.Cube, Vector3.zero, Vector3.one, new Color(0.9f, 0.25f, 0.2f), default(Vector3), true));
+            Tick(0f);
         }
         public override void Tick(float dt)
         {
@@ -148,7 +150,13 @@ namespace SkyAges.Gameplay
             bg.position = p; bg.localScale = new Vector3(w, 0.16f, 0.05f);
             fg.position = p + new Vector3(-(w * (1 - f)) * 0.5f, 0, -0.05f); fg.localScale = new Vector3(w * f, 0.12f, 0.05f);
         }
-        public override void OnDespawn() { if (bg != null) { Object.Destroy(bg.gameObject); Object.Destroy(fg.gameObject); } }
+        public override void OnDespawn()
+        {
+            if (bg == null) return;
+            if (!ModelPool.Release(bg)) Object.Destroy(bg.gameObject);
+            if (!ModelPool.Release(fg)) Object.Destroy(fg.gameObject);
+            bg = fg = null;
+        }
     }
 
     /// <summary>Damage over time. Added on demand by shots with the Burn upgrade.</summary>

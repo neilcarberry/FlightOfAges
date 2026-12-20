@@ -8,7 +8,7 @@ namespace SkyAges.Gameplay
     /// visual banks with vertical speed. Models opt in simply by naming their parts.
     /// </summary>
     /// <summary>Put on a model's root to set how it flaps when the rig flaps it automatically (a big pterosaur beats slowly).</summary>
-    public class FlapStyle : MonoBehaviour { public float Rate = 12f, Amp = 35f, Glide; }
+    public class FlapStyle : MonoBehaviour, IPoolSafe { public float Rate = 12f, Amp = 35f, Glide; }
 
     public class ModelRig : EntityComponent
     {

@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pooling and profiling lesson</title>
+<meta name="claude:search" content="An interactive lesson on optimising a Unity shoot-em-up: measure first, pool GameObjects and models, profile per component, and fix hot loops. A live arena lets you switch each optimisation on and off and watch objects created, collision checks and engine calls change. It also shows real benchmark results, a collision-cost calculator, a pooling state-leak demo and a short quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1a2b);--ink:light-dark(#0f1b2a,#eaf2fc);--soft:light-dark(#4a5a6e,#a9bbd1);
+--sky:light-dark(#2a7de1,#1d5fae);--pale:light-dark(#e8f2fd,#132a44);--line:light-dark(#cfe0f5,#24405f);
+--hot:#f2545b;--ok:light-dark(#1d8a5a,#4fd49a);--card:light-dark(#ffffff,#10233a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px;line-height:1.2}
+p{margin:0 0 1em;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--sky);color:#fff}
+.hero p{color:#e6f0ff}
+.hero .grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.hero .grid{grid-template-columns:minmax(0,1fr)}}
+canvas{display:block;width:100%;height:340px;border-radius:14px;background:#7fb8f0}
+.panel{background:rgba(255,255,255,.12);border-radius:14px;padding:16px}
+.tog{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.2);cursor:pointer}
+.tog:last-of-type{border-bottom:0}
+.tog input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--hot);flex:none}
+.tog b{display:block}.tog span{font-size:14px;color:#dbe8fb}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.fill{background:var(--hot);border-color:var(--hot);color:#fff}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+.reads{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+.read{background:rgba(255,255,255,.12);border-radius:12px;padding:12px}
+.read .n{font:600 30px Fredoka,sans-serif;line-height:1}
+.read .l{font-size:14px;color:#dbe8fb}
+.meter{height:6px;background:rgba(255,255,255,.2);border-radius:3px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:#fff;width:0;transition:width .3s}
+.note{font-size:13px;color:var(--soft)}.hero .note{color:#cfe0f8}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:20px}
+.step{background:var(--pale);border-radius:14px;padding:18px}
+.step .k{font:600 14px Inter;color:var(--hot);margin-bottom:6px}
+.bars{display:grid;gap:10px;margin:16px 0}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.5em;gap:12px;align-items:center}
+.bar .t{height:26px;background:var(--pale);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--sky);border-radius:6px}
+.bar.win .t i{background:var(--hot)}
+.bar .v{font-variant-numeric:tabular-nums;text-align:end;font-weight:600}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 5em}.bar .t{grid-column:1/-1;grid-row:2}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.alt{background:var(--pale)}
+.alt .step{background:var(--card)}
+pre{background:#0f1b2a;color:#e3edf9;border-radius:12px;padding:14px 16px;font:14px/1.5 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.code{position:relative;margin:10px 0 18px}
+.code button{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;font-size:13px;color:#e3edf9;border-width:1px}
+.code .tag{font-size:13px;font-weight:600;margin-bottom:4px;color:var(--soft)}
+.code .tag.bad{color:var(--hot)}.code .tag.good{color:var(--ok)}
+label.sl{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr) 3.5em;gap:12px;align-items:center;margin:8px 0}
+input[type=range]{width:100%;height:44px;accent-color:var(--sky)}
+.big{font:600 clamp(36px,6vw,60px) Fredoka,sans-serif;line-height:1}
+.big.hot{color:var(--hot)}
+.cmp{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-end;margin:12px 0}
+.pit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:center}
+@media(max-width:760px){.pit{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--sky);border-radius:14px;height:220px;position:relative;overflow:hidden}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.shelf{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;min-height:40px}
+.chip{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px}
+.chip.bad{border-color:var(--hot);color:var(--hot)}
+.quiz{display:grid;gap:18px;margin-top:16px}
+.q{background:var(--card);border-radius:14px;padding:18px;border:2px solid var(--line)}
+.q fieldset{border:0;padding:0;margin:0}.q legend{font-weight:600;margin-bottom:10px;padding:0}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer;min-height:44px}
+.q label:hover{background:var(--pale)}
+.q input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--sky)}
+.q .fb{margin-top:8px;font-size:15px;min-height:1.5em}
+.q .fb.y{color:var(--ok)}.q .fb.n{color:var(--hot)}
+.score{font:600 22px Fredoka,sans-serif;margin-top:16px}
+ul.rules{padding-left:1.2em;max-width:70ch}ul.rules li{margin-bottom:.6em}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding-bottom:4px}
+.scroll a{flex:none;color:#fff;font-weight:600;text-decoration:none;border-bottom:2px solid rgba(255,255,255,.5);padding:8px 0}
+.scroll a:hover{border-color:#fff}
+footer{font-size:14px;color:var(--soft)}
+@media (prefers-reduced-motion:reduce){.meter i{transition:none}}
+</style>
+</head>
+<body>
+
+<section class="band hero">
+ <div class="wrap">
+  <nav class="scroll" aria-label="Sections">
+   <a href="#arena">Arena</a><a href="#method">Method</a><a href="#results">Results</a><a href="#surprise">The surprise</a><a href="#checks">Collision maths</a><a href="#pitfalls">Pooling pitfalls</a><a href="#quiz">Quiz</a>
+  </nav>
+  <h1 id="arena" style="margin-top:18px">Make the frame cheaper: pooling and profiling</h1>
+  <p>A worked lesson from optimising <b>Sky Ages</b>, a Unity shoot-em-up. The simulation got about 40% cheaper per frame. Switch each optimisation on and watch what the engine is asked to do.</p>
+  <div class="grid">
+   <div>
+    <canvas id="cv" aria-label="Live arena: the player on the left fires at enemies flying in from the right; hits throw out debris."></canvas>
+    <div class="reads" id="reads"></div>
+    <p class="note" style="margin-top:10px">The arena is a model of the game, not the game. The counters are exact for the model; the real timings are further down.</p>
+   </div>
+   <div class="panel">
+    <h3>Optimisations</h3>
+    <label class="tog"><input type="checkbox" id="oDebris"><div><b>Debris as one pooled system</b><span>Each cube used to be a full entity with 2 GameObjects.</span></div></label>
+    <label class="tog"><input type="checkbox" id="oPool"><div><b>Pool models and entity roots</b><span>Reuse enemy models, shot pellets and empty roots.</span></div></label>
+    <label class="tog"><input type="checkbox" id="oTargets"><div><b>Hittable-target list</b><span>Player shots skip bullets they can never hit.</span></div></label>
+    <label class="tog"><input type="checkbox" id="oCache"><div><b>Cache the Enabled flag</b><span>Stop asking Unity "is this active?" in hot loops.</span></div></label>
+    <label class="sl" style="color:#fff"><span>Bullet storm</span><input type="range" id="storm" min="1" max="5" step="1" value="3"><b id="stormV">3</b></label>
+    <div class="row">
+     <button type="button" id="before">Before</button>
+     <button type="button" class="fill" id="after">After</button>
+     <button type="button" id="pause">Pause</button>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="method">
+ <div class="wrap">
+  <h2>Measure, change one thing, measure again</h2>
+  <p>Every change was judged by the same repeatable benchmark: a crowded fight run for 600 frames in a play-mode test, printing one line of numbers.</p>
+  <div class="steps">
+   <div class="step"><div class="k">Step 1</div><h3>Build a benchmark</h3><p>Same scene, same seed, same 600 frames. Time the simulation, count garbage collections, entities and GameObjects.</p></div>
+   <div class="step"><div class="k">Step 2</div><h3>Get a baseline</h3><p>Run it twice before touching anything. Two runs show you how noisy the numbers are.</p></div>
+   <div class="step"><div class="k">Step 3</div><h3>Change one thing</h3><p>One idea per run, so you know which change paid off and which did nothing.</p></div>
+   <div class="step"><div class="k">Step 4</div><h3>Keep the tests green</h3><p>All 403 existing tests had to pass after each change. A faster game that behaves differently is a regression.</p></div>
+  </div>
+  <div class="code"><div class="tag">The benchmark's core loop (PerfBench.cs)</div><button type="button" data-copy="c1">Copy</button><pre id="c1">for (int f = 0; f &lt; 600; f++)
+{
+    sim.Start();
+    if (f % 6 == 0) Sim.Enemy("straight", RandomPos(), 2f);
+    for (int s = 0; s &lt; 3; s++) Projectile.Spawn(Team.Enemy, EdgePos(), Vector2.left * 14f, Color.red);
+    Fx.Burst(RandomPos(), Color.yellow, 6);
+    Sim.Frame();
+    sim.Stop();
+    yield return null;      // let Unity finish the frame, deferred Destroy() included
+}
+Debug.Log($"PERF sim={sim.Elapsed.TotalMilliseconds / 600:F3}ms/frame gc0={gcRuns} ...");</pre></div>
+ </div>
+</section>
+
+<section class="band alt" id="results">
+ <div class="wrap">
+  <h2>What the benchmark said</h2>
+  <div class="two">
+   <div>
+    <h3>Simulation time per frame</h3>
+    <div class="bars" id="b1"></div>
+    <h3>Whole 600 frames, wall clock</h3>
+    <div class="bars" id="b2"></div>
+   </div>
+   <div>
+    <h3>Peak entities alive</h3>
+    <div class="bars" id="b3"></div>
+    <h3>What changed in each round</h3>
+    <p><b>Round 1:</b> debris stopped being entities, plain shot models were reused, the coroutine host became lazy, dead entities were removed in one pass, and shots did the cheap distance check first.</p>
+    <p><b>Round 2:</b> enemy models and entity roots were pooled, then profiling found the real costs: a per-frame array allocation, Enabled asking the engine, and shots scanning bullets.</p>
+    <p class="note">Batch-mode Unity, which does little or no rendering. Times are from the runs in this session.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="surprise">
+ <div class="wrap">
+  <h2>The surprise: pooling models changed nothing</h2>
+  <div class="two">
+   <div>
+    <p>Pooling enemy models looked like an obvious win, and counters showed it working: <b>1,494 models reused, only 406 built</b>. Yet the frame time didn't move.</p>
+    <p>Two reasons. Building these models was already cheap, because the materials were cached. And pooling moves work <i>into</i> the frame: <code>Destroy()</code> is deferred to the end of the frame, but putting an object back on the shelf (switch it off, re-parent it) happens right away.</p>
+    <p>So the next step was to stop guessing and time each component type inside <code>World.Step</code>. The ranking pointed somewhere else entirely.</p>
+    <div class="code"><div class="tag bad">Found: a new array every frame, on the player</div><button type="button" data-copy="c2">Copy</button><pre id="c2">// PlayerView.Tick, before
+foreach (var r in E.Visual.GetComponentsInChildren&lt;Renderer&gt;()) r.enabled = show;</pre></div>
+    <div class="code"><div class="tag good">After: find them once, touch them only when the blink flips</div><button type="button" data-copy="c3">Copy</button><pre id="c3">// OnStart
+rends = E.Visual.GetComponentsInChildren&lt;Renderer&gt;();
+// Tick
+if (shown == (show ? 1 : 0)) return;
+shown = show ? 1 : 0;
+foreach (var r in rends) if (r != null) r.enabled = show;</pre></div>
+   </div>
+   <div>
+    <h3>Time per component type, 600 frames</h3>
+    <div class="bars" id="b4"></div>
+    <p class="note">Milliseconds summed over the benchmark. The timing itself adds overhead to every entry, so read the ranking, not the totals.</p>
+    <div class="code"><div class="tag bad">Found: two engine calls per entity, per shot, per frame</div><button type="button" data-copy="c4">Copy</button><pre id="c4">public bool Enabled { get { return View.Active; } }   // go != null &amp;&amp; go.activeSelf</pre></div>
+    <div class="code"><div class="tag good">After: keep our own copy of the flag</div><button type="button" data-copy="c5">Copy</button><pre id="c5">public bool Enabled
+{
+    get { return enabled &amp;&amp; View.Exists; }
+    set { enabled = value; View.Active = value; }
+}
+bool enabled = true;   // mirrors the root's active state</pre></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="checks">
+ <div class="wrap">
+  <h2>Collision checks grow as a product, not a sum</h2>
+  <div class="two">
+   <div>
+    <p>Each player shot looked through the whole enemy team every frame. In a boss fight that team is mostly bullets, which have no health and can never be hit. The fix is a second list per team holding only entities with <code>Health</code>.</p>
+    <label class="sl"><span>Player shots alive</span><input type="range" id="sP" min="1" max="60" value="20"><b id="sPv">20</b></label>
+    <label class="sl"><span>Enemies alive</span><input type="range" id="sE" min="1" max="40" value="12"><b id="sEv">12</b></label>
+    <label class="sl"><span>Enemy bullets alive</span><input type="range" id="sB" min="0" max="600" step="10" value="360"><b id="sBv">360</b></label>
+    <div class="code"><div class="tag good">The change in Projectile.Tick</div><button type="button" data-copy="c6">Copy</button><pre id="c6">// before: every entity on the other team, bullets included
+var list = World.Instance.TeamList(Overlap.Opposing(E.Team));
+// after: only things that can be hurt
+var list = Targets.Of(Overlap.Opposing(E.Team));</pre></div>
+   </div>
+   <div>
+    <div class="cmp">
+     <div><div class="note">Checks per frame, before</div><div class="big hot" id="cB">0</div></div>
+     <div><div class="note">After</div><div class="big" id="cA">0</div></div>
+    </div>
+    <div class="bars" id="b5"></div>
+    <p id="cMsg"></p>
+    <p class="note">In the real benchmark this alone moved little: each check was already cheap once distance came first. It matters when bullets pile up, which is exactly a boss fight.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="pitfalls">
+ <div class="wrap">
+  <h2>Pooling bugs come from state that survives reuse</h2>
+  <div class="pit">
+   <div>
+    <p>A bomber swells before it dives. If it despawns mid-swell and its model goes back to the pool as it is, the next bomber arrives already swollen. The pool fixes this by recording every part's pose when the model is built and restoring it on reuse.</p>
+    <label class="tog" style="border:0;color:inherit"><input type="checkbox" id="reset" checked><div><b>Reset the pose on reuse</b><span class="note">Switch it off, then spawn, despawn mid-swell and spawn again.</span></div></label>
+    <div class="row">
+     <button type="button" class="fill" id="spawn">Spawn bomber</button>
+     <button type="button" id="despawn">Despawn it</button>
+    </div>
+    <p style="margin-top:12px" id="pitMsg">Spawn a bomber to start.</p>
+    <div class="note">Pool shelf</div>
+    <div class="shelf" id="shelf"></div>
+   </div>
+   <div>
+    <div class="stage"><svg viewBox="0 0 400 220" aria-label="A bomber model that swells over time">
+     <circle cx="70" cy="60" r="26" fill="#fff" opacity=".7"/><circle cx="96" cy="54" r="20" fill="#fff" opacity=".7"/>
+     <circle cx="320" cy="170" r="22" fill="#fff" opacity=".6"/><circle cx="342" cy="164" r="16" fill="#fff" opacity=".6"/>
+     <g id="bomber" transform="translate(200 110)" style="display:none">
+      <ellipse cx="0" cy="10" rx="70" ry="8" fill="#000" opacity=".15"/>
+      <g id="bScale">
+       <path d="M-60 0 Q-10 -26 55 -6 L62 0 L55 6 Q-10 26 -60 0 Z" fill="#f2545b"/>
+       <path d="M-60 0 Q-10 -26 55 -6 L62 0 Z" fill="#fff" opacity=".25"/>
+       <path d="M-10 -4 L-30 -48 L-14 -48 L16 -4 Z" fill="#c9343b"/>
+       <path d="M-10 4 L-30 48 L-14 48 L16 4 Z" fill="#c9343b"/>
+       <path d="M-56 -2 L-70 -20 L-62 -20 L-48 -2 Z" fill="#c9343b"/>
+       <circle cx="34" cy="-4" r="6" fill="#bfe3ff"/>
+      </g>
+     </g>
+     <text id="bLabel" x="200" y="205" text-anchor="middle" fill="#fff" font-family="Inter,sans-serif" font-size="16"></text>
+    </svg></div>
+   </div>
+  </div>
+  <h3 style="margin-top:28px">The rules that kept pooling safe</h3>
+  <ul class="rules">
+   <li><b>The key holds everything a model is built from.</b> Enemy models are keyed by era, enemy type, tint and the era whose textures are in use. Two things built differently must never share a key.</li>
+   <li><b>Reset to as-built, not to "looks fine".</b> Every part's local position, rotation, scale, on/off state and material is recorded once and restored on each reuse.</li>
+   <li><b>Refuse what you can't reset.</b> A model is only pooled if every script on it is marked safe to reuse with <code>IPoolSafe</code>, and only reused if it still has exactly the parts it was built with.</li>
+   <li><b>Cut stale references loose.</b> A despawned entity's view is set to null, so old code holding it can't move or hide the root's next owner.</li>
+   <li><b>Watch hidden inputs.</b> Model builders that call <code>Random</code> would shift a seeded test's number stream when reused. The enemy builders didn't, and stone projectiles, which do, stay unpooled.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="band alt" id="quiz">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="qz"></div>
+  <div class="score" id="score"></div>
+  <div class="row"><button type="button" id="qReset">Start the quiz again</button></div>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap">Lesson drawn from the Sky Ages refactor: plain C# entities, pooled debris, models and roots, and profiling-led fixes. Benchmark figures are from batch-mode test runs in that session.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString();
+
+/* ---------- static bar charts ---------- */
+const bars = (el, rows, unit, best) => {
+  const max = Math.max(...rows.map(r => r[1]));
+  $(el).innerHTML = rows.map(r => `<div class="bar${r[1] === best ? ' win' : ''}"><span>${r[0]}</span><div class="t"><i style="width:${(r[1] / max * 100).toFixed(1)}%"></i></div><span class="v">${r[2] ?? r[1]}${unit}</span></div>`).join('');
+};
+bars('b1', [['Start', 0.57], ['After round 1', 0.38], ['After round 2', 0.33]], ' ms', 0.33);
+bars('b2', [['Start', 665, '~665'], ['After round 1', 500, '~500'], ['After round 2', 425, '~425']], ' ms', 425);
+bars('b3', [['Start', 678], ['After round 1', 399], ['After round 2', 399]], '', -1);
+bars('b4', [['Projectile', 66.5], ['Position sync', 41.0], ['Debris system', 31.0], ['ModelRig', 16.5], ['PlayerWeapon', 11.3], ['PlayerView', 11.2], ['ContactDamage', 7.2], ['Health', 6.1]], ' ms', -1);
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+  catch (e) { b.textContent = 'Select and copy'; }
+  setTimeout(() => b.textContent = 'Copy', 1500);
+}));
+
+/* ---------- collision calculator ---------- */
+const calc = () => {
+  const p = +$('sP').value, e = +$('sE').value, b = +$('sB').value;
+  $('sPv').textContent = p; $('sEv').textContent = e; $('sBv').textContent = b;
+  const before = p * (e + b), after = p * e;
+  $('cB').textContent = fmt(before); $('cA').textContent = fmt(after);
+  bars('b5', [['Scan whole team', before, fmt(before)], ['Scan targets only', after, fmt(after)]], '', after);
+  $('cMsg').textContent = before ? `${Math.round((1 - after / before) * 100)}% of the checks were against bullets that can never be hit.` : '';
+};
+['sP', 'sE', 'sB'].forEach(id => $(id).addEventListener('input', calc));
+calc();
+
+/* ---------- live arena model ---------- */
+const cv = $('cv'), cx = cv.getContext('2d');
+const PARTS = { enemy: 24, shot: 2, root: 1, debrisEnt: 2, cube: 1 };
+const opt = () => ({ debris: $('oDebris').checked, pool: $('oPool').checked, targets: $('oTargets').checked, cache: $('oCache').checked });
+const reads = [
+  ['made', 'GameObjects made per second'], ['gone', 'GameObjects destroyed per second'],
+  ['checks', 'Collision checks per frame'], ['calls', 'Engine calls for Enabled per frame'], ['ents', 'Entities ticking']
+];
+$('reads').innerHTML = reads.map(r => `<div class="read"><div class="n" id="r_${r[0]}">0</div><div class="l">${r[1]}</div><div class="meter"><i id="m_${r[0]}"></i></div></div>`).join('');
+const peak = {};
+let W = 0, H = 340, running = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const size = () => { const d = devicePixelRatio || 1; W = cv.clientWidth; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); };
+const ro = new ResizeObserver(size); ro.observe(cv); size();
+
+let S;
+const reset = () => {
+  S = { t: 0, fire: 0, spawn: 0, py: H / 2, enemies: [], shots: [], bullets: [], debris: [],
+        free: { enemy: 0, shot: 0, root: 0, cube: 0 }, made: 0, gone: 0, win: [], frame: { checks: 0, calls: 0 } };
+};
+reset();
+const R = (a, b) => a + Math.random() * (b - a);
+
+// object accounting: what the engine would have to build or destroy
+const take = (kind, pooled) => { if (pooled && S.free[kind] > 0) { S.free[kind]--; return; } S.made += PARTS[kind]; };
+const give = (kind, pooled) => { if (pooled) S.free[kind]++; else S.gone += PARTS[kind]; };
+const spawnEnt = (model) => { const o = opt(); take('root', o.pool); if (model) take(model, o.pool); };
+const killEnt = (model) => { const o = opt(); give('root', o.pool); if (model) give(model, o.pool); };
+const burst = (x, y, n, col) => {
+  const o = opt();
+  for (let i = 0; i < n; i++) {
+    if (o.debris) take('cube', true); else { S.made += PARTS.debrisEnt; }
+    const a = R(0, 6.283), sp = R(40, 190);
+    S.debris.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: R(0.4, 0.9), s: R(3, 7), col, rot: R(0, 6) });
+  }
+};
+
+const step = dt => {
+  const o = opt(), storm = +$('storm').value;
+  S.t += dt; S.frame = { checks: 0, calls: 0 };
+  S.py = H / 2 + Math.sin(S.t * 1.3) * H * 0.3;
+  // player fires
+  S.fire -= dt; if (S.fire <= 0) { S.fire = 0.12; spawnEnt('shot'); S.shots.push({ x: 70, y: S.py }); }
+  // enemies arrive
+  S.spawn -= dt; if (S.spawn <= 0) { S.spawn = 1.4 / (0.6 + storm * 0.25); spawnEnt('enemy'); S.enemies.push({ x: W + 30, y: R(30, H - 30), hp: 3, cd: R(0.2, 1), ph: R(0, 6) }); }
+  for (const e of S.enemies) {
+    e.x -= 70 * dt; e.ph += dt * 10;
+    e.cd -= dt; if (e.cd <= 0) { e.cd = 1.2 / storm; for (let k = -1; k <= 1; k++) { spawnEnt('shot'); S.bullets.push({ x: e.x - 18, y: e.y, vy: k * 40 }); } }
+  }
+  for (const b of S.bullets) { b.x -= 170 * dt; b.y += b.vy * dt; }
+  // player shots: the collision scan
+  for (const s of S.shots) {
+    s.x += 460 * dt;
+    const pool = o.targets ? S.enemies : S.enemies.concat(S.bullets);
+    for (const t of pool) {
+      S.frame.checks++;
+      if (!o.cache) S.frame.calls += 2;
+      if (t.hp === undefined || s.dead || t.dead) continue;
+      if (Math.abs(t.x - s.x) < 20 && Math.abs(t.y - s.y) < 16) {
+        s.dead = true; t.hp--; burst(s.x, s.y, 3, '#ffffff');
+        if (t.hp <= 0) { t.dead = true; burst(t.x, t.y, 18, '#ffb36b'); }
+      }
+    }
+  }
+  // the world's own per-entity Enabled check
+  const ents = S.enemies.length + S.shots.length + S.bullets.length + (o.debris ? 0 : S.debris.length);
+  if (!o.cache) S.frame.calls += ents * 2;
+  // debris
+  for (const d of S.debris) { d.life -= dt; d.x += d.vx * dt; d.y += d.vy * dt; d.s *= 1 - 1.5 * dt; d.rot += dt * 5; }
+  // despawns
+  const sweep = (list, test, model) => list.filter(x => { if (test(x)) { killEnt(model); return false; } return true; });
+  S.enemies = sweep(S.enemies, e => e.dead || e.x < -30, 'enemy');
+  S.shots = sweep(S.shots, s => s.dead || s.x > W + 20, 'shot');
+  S.bullets = sweep(S.bullets, b => b.x < -20 || b.y < -20 || b.y > H + 20, 'shot');
+  S.debris = S.debris.filter(d => { if (d.life > 0) return true; if (o.debris) give('cube', true); else S.gone += PARTS.debrisEnt; return false; });
+  return ents;
+};
+
+const draw = () => {
+  const g = cx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#5aa2ec'); g.addColorStop(1, '#bfe0ff');
+  cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  cx.fillStyle = 'rgba(255,255,255,.55)';
+  for (let i = 0; i < 5; i++) { const x = ((i * 260 - S.t * 30) % (W + 200) + W + 200) % (W + 200) - 100, y = 40 + (i * 67) % (H - 80); cx.beginPath(); cx.ellipse(x, y, 46, 14, 0, 0, 7); cx.ellipse(x + 30, y - 8, 30, 12, 0, 0, 7); cx.fill(); }
+  // player
+  cx.save(); cx.translate(50, S.py); cx.fillStyle = '#1b3f73';
+  cx.beginPath(); cx.moveTo(-22, 0); cx.quadraticCurveTo(0, -11, 24, 0); cx.quadraticCurveTo(0, 11, -22, 0); cx.fill();
+  cx.fillStyle = '#2f6db8'; cx.fillRect(-6, -18, 8, 36); cx.restore();
+  // enemies
+  for (const e of S.enemies) {
+    cx.save(); cx.translate(e.x, e.y); cx.fillStyle = '#f2545b';
+    cx.beginPath(); cx.moveTo(22, 0); cx.quadraticCurveTo(0, -10, -20, 0); cx.quadraticCurveTo(0, 10, 22, 0); cx.fill();
+    const w = Math.sin(e.ph) * 12; cx.fillStyle = '#c9343b';
+    cx.beginPath(); cx.moveTo(-2, 0); cx.lineTo(-10, -14 - w); cx.lineTo(6, -14 - w); cx.closePath(); cx.fill();
+    cx.beginPath(); cx.moveTo(-2, 0); cx.lineTo(-10, 14 + w); cx.lineTo(6, 14 + w); cx.closePath(); cx.fill();
+    cx.restore();
+  }
+  cx.fillStyle = '#ffffff'; for (const s of S.shots) { cx.beginPath(); cx.ellipse(s.x, s.y, 9, 3, 0, 0, 7); cx.fill(); }
+  cx.fillStyle = '#ff3b3b'; for (const b of S.bullets) { cx.beginPath(); cx.arc(b.x, b.y, 3.5, 0, 7); cx.fill(); }
+  for (const d of S.debris) { cx.save(); cx.translate(d.x, d.y); cx.rotate(d.rot); cx.fillStyle = d.col; cx.fillRect(-d.s / 2, -d.s / 2, d.s, d.s); cx.restore(); }
+};
+
+const show = (ents) => {
+  const now = performance.now(); S.win.push({ t: now, made: S.made, gone: S.gone });
+  while (S.win.length > 2 && now - S.win[0].t > 1000) S.win.shift();
+  const a = S.win[0], span = Math.max(0.25, (now - a.t) / 1000);
+  const v = { made: (S.made - a.made) / span, gone: (S.gone - a.gone) / span, checks: S.frame.checks, calls: S.frame.calls, ents };
+  for (const k in v) {
+    peak[k] = Math.max(peak[k] || 1, v[k]);
+    $('r_' + k).textContent = fmt(v[k]);
+    $('m_' + k).style.width = (v[k] / peak[k] * 100).toFixed(1) + '%';
+  }
+};
+
+let last = performance.now(), ents = 0;
+const loop = now => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running && W > 0) { ents = step(dt); draw(); show(ents); }
+  requestAnimationFrame(loop);
+};
+requestAnimationFrame(loop);
+if (!running) { for (let i = 0; i < 90; i++) ents = step(1 / 60); draw(); show(ents); $('pause').textContent = 'Play'; }
+
+const preset = on => { ['oDebris', 'oPool', 'oTargets', 'oCache'].forEach(id => $(id).checked = on); for (const k in peak) delete peak[k]; };
+$('before').addEventListener('click', () => preset(false));
+$('after').addEventListener('click', () => preset(true));
+$('pause').addEventListener('click', () => { running = !running; $('pause').textContent = running ? 'Pause' : 'Play'; last = performance.now(); });
+$('storm').addEventListener('input', () => $('stormV').textContent = $('storm').value);
+['oDebris', 'oPool', 'oTargets', 'oCache'].forEach(id => $(id).addEventListener('change', () => { for (const k in peak) delete peak[k]; }));
+
+/* ---------- pooling pitfall demo ---------- */
+const B = { alive: false, scale: 1, shelf: [], timer: 0, inUse: null };
+const label = () => $('bLabel').textContent = B.alive ? `scale ${B.scale.toFixed(2)}` : '';
+const drawShelf = () => {
+  $('shelf').innerHTML = B.shelf.length ? B.shelf.map(m => `<span class="chip${m.scale > 1.001 ? ' bad' : ''}">bomber model, scale ${m.scale.toFixed(2)}</span>`).join('') : '<span class="note">empty</span>';
+};
+const tickB = () => {
+  if (!B.alive) return;
+  B.scale = Math.min(1.45, B.scale + 0.006);
+  $('bScale').setAttribute('transform', `scale(${B.scale})`); label();
+  B.timer = requestAnimationFrame(tickB);
+};
+$('spawn').addEventListener('click', () => {
+  if (B.alive) return;
+  let model = B.shelf.pop(), msg;
+  if (!model) { model = { scale: 1 }; msg = 'Built a fresh model at scale 1.00.'; }
+  else if ($('reset').checked) { model.scale = 1; msg = 'Reused a model from the shelf and restored its as-built pose: scale 1.00.'; }
+  else msg = model.scale > 1.001 ? `Reused a model without resetting it: this bomber arrives already swollen, at scale ${model.scale.toFixed(2)}.` : 'Reused a model; it happened to be at scale 1.00.';
+  B.inUse = model; B.scale = model.scale; B.alive = true;
+  $('bomber').style.display = ''; $('pitMsg').textContent = msg; drawShelf(); tickB();
+});
+$('despawn').addEventListener('click', () => {
+  if (!B.alive) return;
+  B.alive = false; cancelAnimationFrame(B.timer);
+  B.inUse.scale = B.scale; B.shelf.push(B.inUse); B.inUse = null;
+  $('bomber').style.display = 'none'; label();
+  $('pitMsg').textContent = `Despawned mid-swell at scale ${B.scale.toFixed(2)}. Its model went back on the shelf. Now spawn again.`;
+  drawShelf();
+});
+drawShelf();
+
+/* ---------- quiz ---------- */
+const Q = [
+  { q: 'Pooled enemy models were being reused 1,494 times, yet frame time did not move. Why?', a: ['The pool was broken and still building every model', 'Building them was already cheap, and handing models back moved work into the frame that Destroy() used to defer', 'Garbage collection ran more often'], c: 1, why: 'Counting reuse proved the pool worked. Timing proved building was not the cost. Both measurements were needed.' },
+  { q: 'What must a model pool key include?', a: ['Just the model\'s name', 'Everything the model is built from: era, type, tint, texture set', 'The entity\'s position'], c: 1, why: 'If two differently built models share a key, the pool hands out the wrong one.' },
+  { q: 'Why could debris stop being entities altogether?', a: ['Nothing collides with it; it is purely cosmetic', 'Entities cannot rotate', 'Debris never moves'], c: 0, why: 'Entities exist so things can be ticked, collided and despawned through the world. Debris only needs to move and fade, so one system can drive a pool of cubes.' },
+  { q: 'Code still holds a despawned entity whose root GameObject was pooled and given to a new entity. What protects the new owner?', a: ['Nothing; this is unavoidable', 'The old entity\'s view is set to null, so its calls do nothing', 'Unity throws an exception'], c: 1, why: 'Before pooling, Unity\'s destroyed-object null check did this for free. With reuse you have to cut the link yourself.' },
+  { q: 'Profiling found 300 player shots each scanning 400 enemy-team entities. What kind of fix helps most?', a: ['Making each check a little faster', 'Scanning fewer things: only entities that can be hit', 'Running the scan every other frame'], c: 1, why: 'Checks grow as shots times candidates. Shrinking the candidate list cuts the product.' },
+  { q: 'What should come first in any optimisation?', a: ['Rewrite the hottest-looking code', 'A repeatable benchmark and a baseline run', 'Switch on every pool'], c: 1, why: 'Without a baseline you cannot tell a win from noise, as the pooling surprise showed.' }
+];
+const drawQuiz = () => {
+  $('qz').innerHTML = Q.map((x, i) => `<div class="q"><fieldset><legend>${i + 1}. ${x.q}</legend>${x.a.map((t, j) => `<label><input type="radio" name="q${i}" id="q${i}_${j}" value="${j}"><span>${t}</span></label>`).join('')}</fieldset><div class="fb" id="fb${i}" aria-live="polite"></div></div>`).join('');
+  $('score').textContent = '';
+};
+const mark = () => {
+  let right = 0, done = 0;
+  Q.forEach((x, i) => {
+    const sel = document.querySelector(`input[name=q${i}]:checked`), fb = $('fb' + i);
+    if (!sel) { fb.textContent = ''; fb.className = 'fb'; return; }
+    done++; const ok = +sel.value === x.c; if (ok) right++;
+    fb.textContent = (ok ? 'Right. ' : 'Not quite. ') + x.why; fb.className = 'fb ' + (ok ? 'y' : 'n');
+  });
+  $('score').textContent = done ? `${right} of ${Q.length} right${done < Q.length ? `, ${Q.length - done} to go` : ''}` : '';
+};
+drawQuiz();
+$('qz').addEventListener('change', mark);
+$('qReset').addEventListener('click', () => { document.querySelectorAll('#qz input').forEach(i => i.checked = false); mark(); });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

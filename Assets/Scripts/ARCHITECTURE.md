@@ -16,8 +16,16 @@ Five assemblies, each only able to see the ones above it:
   (`StartCoroutine` on a component, used by bosses). A small `WorldDriver` MonoBehaviour calls `World.Step` each frame.
   Make components with `e.Add<T>()` (or `new T()` in a unit test), switch them off with `Enabled = false`, and tear
   the world down with `World.Shutdown()`.
-- **Pooled effects**: `Fx.Burst` debris is not made of entities: one `DebrisField` system moves pooled cubes, and plain
-  shot models are reused through `ShotPool`. Both live under `World.Anchor` and empty on `World.Clear`.
+- **Pooling** (all under `World.Anchor`, so it goes with the world):
+  - Entity roots are reused: on despawn the model goes back to `ModelPool` if it came from there, anything else hung on
+    the root (a shield ring...) is destroyed, and the empty root waits for the next entity. A despawned entity's
+    `View.Root` is null, so stale references cannot move or hide the root's next owner.
+  - `ModelPool.Get(key, build)` reuses models: enemies (keyed by era, type, tint and texture era), plain shot pellets,
+    pickups and HP bars. A pooled model is reset to its as-built pose (every part's transform, active state, material),
+    is only reused if it still has the same parts, and is only pooled if all its scripts are `IPoolSafe` (`FlapStyle`).
+    **If you give a model a script with state, or build it from anything not in its key, it must not share a key.**
+  - `Fx.Burst` debris is not made of entities: one `DebrisField` system moves pooled cubes; it empties on `World.Clear`.
+  - `Targets.Of(team)` lists only the entities with `Health`, so shots never scan the bullets.
   Measure changes like these with `.\RunTests.ps1 -Mode PlayMode -Filter PerfBench` (prints a PERF line to the log).
 - Components talk through the **EventBus** (EntityKilled, PlayerDied, LevelCleared...) and **Services** (IInputSource, ISaveStore).
 - Content is **data + recipes**, auto-discovered: any class implementing `IContentModule` is registered at startup.

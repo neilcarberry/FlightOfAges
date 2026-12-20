@@ -12,7 +12,7 @@ namespace SkyAges.Gameplay
             float size = def.Size * ModelScale.Enemy;
             var e = Entity.Create("enemy:" + def.Id, Team.Enemy, pos);
             e.Radius = Mathf.Max(0.4f, 0.9f * size);
-            e.SetVisual(era.EnemyModelFor != null ? era.EnemyModelFor(def.Id, tint) : era.EnemyModel(tint), size);
+            e.SetVisual(EnemyModel(def, era, tint), size);
 
             e.Add<Health>().Init(Mathf.Max(1f, Mathf.Round(hpBase * def.HpMul)));
             e.Add<Bounty>().Score = def.Score;
@@ -23,6 +23,18 @@ namespace SkyAges.Gameplay
             e.Add<ContactDamage>();
             if (def.Compose != null) def.Compose(e, new EnemyCtx { Era = era, Speed = speed, Tint = tint });
             return e;
+        }
+
+        /// <summary>
+        /// The enemy's model, reused from <see cref="ModelPool"/> when one of the same kind has been spent. The key holds
+        /// everything the model is built from: the era, the enemy type, the tint and the era whose textures are in use.
+        /// </summary>
+        static Transform EnemyModel(EnemyDef def, EraDef era, Color tint)
+        {
+            Color32 k = tint;
+            string key = "enemy|" + era.Index + "|" + (era.EnemyModelFor != null ? def.Id : "-") + "|" + k.r + "," + k.g + "," + k.b + "|tex" + Prim.Era;
+            if (era.EnemyModelFor != null) return ModelPool.Get(key, () => era.EnemyModelFor(def.Id, tint));
+            return ModelPool.Get(key, () => era.EnemyModel(tint));
         }
     }
 

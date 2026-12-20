@@ -15,6 +15,8 @@ namespace SkyAges.Core
         internal bool Started;
         internal void Bind(Entity e) { E = e; }
 
+        /// <summary>Called as soon as the component is added, before its creator configures it.</summary>
+        public virtual void OnAdded() { }
         /// <summary>Called once, just before the first Tick (after the creator has finished configuring fields).</summary>
         public virtual void OnStart() { }
         public virtual void Tick(float dt) { }

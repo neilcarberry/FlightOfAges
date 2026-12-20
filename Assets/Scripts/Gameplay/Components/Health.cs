@@ -28,6 +28,7 @@ namespace SkyAges.Gameplay
         public float Fraction { get { return Max <= 0 ? 0 : Mathf.Clamp01(Hp / Max); } }
 
         public void Init(float max) { Max = Hp = max; }
+        public override void OnAdded() { Targets.Add(E); }
 
         /// <summary>Apply a hit. `direct` skips invulnerability and filters (damage over time, bombs).</summary>
         public bool Damage(float amount, Entity source = null, bool direct = false)
@@ -54,5 +55,34 @@ namespace SkyAges.Gameplay
 
         public void Heal(float n) { Hp = Mathf.Min(Max, Hp + n); }
         public override void Tick(float dt) { if (Invuln > 0) Invuln -= dt; }
+    }
+
+    /// <summary>
+    /// Per team, the entities that can be hurt (the ones with a <see cref="Health"/>), in the order they were made.
+    /// Shots look for victims here rather than in the whole team list, which in a boss fight is mostly bullets.
+    /// Despawned entries are dropped once per frame, so callers still skip ones that are not Alive.
+    /// </summary>
+    public static class Targets
+    {
+        static World owner; static int compactedAt = -1;
+        static readonly List<Entity>[] lists = { new List<Entity>(), new List<Entity>(), new List<Entity>() };
+        static readonly Predicate<Entity> gone = e => !e.Alive;
+
+        internal static void Add(Entity e) { Sync(); lists[(int)e.Team].Add(e); }
+
+        public static List<Entity> Of(Team t)
+        {
+            Sync();
+            if (owner != null && compactedAt != owner.Frame) { compactedAt = owner.Frame; for (int i = 0; i < lists.Length; i++) lists[i].RemoveAll(gone); }
+            return lists[(int)t];
+        }
+
+        static void Sync()
+        {
+            var w = World.Instance;
+            if (w == owner) return;
+            owner = w; compactedAt = -1;
+            for (int i = 0; i < lists.Length; i++) lists[i].Clear();
+        }
     }
 }

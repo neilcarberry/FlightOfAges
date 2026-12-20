@@ -46,6 +46,8 @@ namespace SkyAges.Core
 
         public List<Entity> TeamList(Team t) { return teams[(int)t]; }
         public int EntityCount { get { return all.Count; } }
+        /// <summary>Steps taken so far.</summary>
+        public int Frame { get; private set; }
 
         public void AddSystem(ISystem s) { systems.Add(s); }
         public void RemoveSystem(ISystem s) { systems.Remove(s); }
@@ -78,6 +80,7 @@ namespace SkyAges.Core
         /// <summary>One simulation step. <see cref="WorldDriver"/> calls this every frame; tests call it directly with a fixed dt.</summary>
         public void Step(float dt, float cosmetic, float frame)
         {
+            Frame++;
 
             snapshot.Clear(); snapshot.AddRange(all);
             for (int i = 0; i < snapshot.Count; i++)
