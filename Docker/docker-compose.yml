@@ -1,0 +1,13 @@
+# docker compose -f Docker/docker-compose.yml up -d --build    ->  http://localhost:8080
+services:
+  skyages:
+    build:
+      context: ..
+      dockerfile: Docker/Dockerfile
+    image: skyages-web:latest
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp

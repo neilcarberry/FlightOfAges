@@ -49,7 +49,7 @@ namespace SkyAges.Tests
 
         public static void TearDown()
         {
-            if (World.Instance != null) { World.Instance.Clear(); Object.DestroyImmediate(World.Instance.gameObject); }
+            World.Shutdown();
             Time.timeScale = 1f; GameTime.Paused = true; GameTime.Frozen = false;
             Services.Clear(); EventBus.Reset(); Rewards.Reset();
         }
@@ -91,7 +91,7 @@ namespace SkyAges.Tests
             Run.BeginLevel(ContentDb.Era(era), level);
             var p = PlayerFactory.Create(ContentDb.Era(era)); Run.Player = p;
             p.Get<Health>().Invuln = 0f;
-            if (still) p.Get<FlightMotor>().enabled = false;
+            if (still) p.Get<FlightMotor>().Enabled = false;
             return p;
         }
 

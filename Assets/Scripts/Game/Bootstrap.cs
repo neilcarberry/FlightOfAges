@@ -52,7 +52,7 @@ namespace SkyAges.Game
         /// <summary>Tear everything down again (used by tests to get a fresh game).</summary>
         public static void Shutdown()
         {
-            if (World.Instance != null) { World.Instance.Clear(); Object.DestroyImmediate(World.Instance.gameObject); }
+            World.Shutdown();
             foreach (var go in new[] { flowGo, uiGo, sunGo, camGo }) if (go != null) Object.DestroyImmediate(go);
             flowGo = uiGo = sunGo = camGo = null;
             Time.timeScale = 1f; GameTime.Paused = true; GameTime.Frozen = false;

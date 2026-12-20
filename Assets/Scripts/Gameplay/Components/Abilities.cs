@@ -18,7 +18,7 @@ namespace SkyAges.Gameplay
         public override void OnStart()
         {
             health = E.Get<Health>(); health.Filters.Add(this);
-            ring = new GameObject("Shield").transform; ring.SetParent(E.transform, false);
+            ring = new GameObject("Shield").transform; ring.SetParent(E.View.Root, false);
             for (int i = 0; i < 8; i++)
             {
                 float a = i / 8f * Mathf.PI * 2f;
@@ -159,12 +159,12 @@ namespace SkyAges.Gameplay
                 {
                     var s = era.Shot;
                     Projectile p;
-                    if (Arena.ForwardView) p = Projectile.Spawn3(Team.Player, cur, 0.5f, Vector2.zero, 26f, s.Color, 0.3f, 0.6f * stats.Damage, s.Oval, E);
-                    else p = Projectile.Spawn(Team.Player, cur + new Vector2(0.6f, 0), new Vector2(18f, 0), s.Color, 0.25f, 0.6f * stats.Damage, s.Oval, E);
+                    if (Arena.ForwardView) p = Projectile.Spawn3(Team.Player, cur, 0.5f, Vector2.zero, 26f, s.Color, 0.3f, 0.6f * stats.Damage, s.Oval, E, s.MakeVisual(0.3f));
+                    else p = Projectile.Spawn(Team.Player, cur + new Vector2(0.6f, 0), new Vector2(18f, 0), s.Color, 0.25f, 0.6f * stats.Damage, s.Oval, E, s.MakeVisual(0.25f));
                     p.Life = 2f; p.Burn = stats.Burn; p.Homing = stats.Homing; p.Gravity = s.Gravity;
                 }
             }
         }
-        public override void OnDespawn() { foreach (var d in drones) if (d != null) Destroy(d.gameObject); }
+        public override void OnDespawn() { foreach (var d in drones) if (d != null) Object.Destroy(d.gameObject); }
     }
 }

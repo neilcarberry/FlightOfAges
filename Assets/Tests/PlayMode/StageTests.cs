@@ -329,7 +329,7 @@ namespace SkyAges.Tests
         [Test] public void DepthMovesTheEntityAlongTheViewAxis()
         {
             var e = Sim.Dummy(Team.Enemy, new Vector2(2, 1)); e.Depth = 15f; Sim.Frame();
-            Assert.AreEqual(15f, e.transform.position.z); Assert.AreEqual(2f, e.transform.position.x);
+            Assert.AreEqual(15f, e.View.Root.position.z); Assert.AreEqual(2f, e.View.Root.position.x);
         }
 
         [Test] public void ShotsPointAlongTheirFlight()

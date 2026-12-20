@@ -207,16 +207,21 @@ namespace SkyAges.Tests
             foreach (var era in ContentDb.Eras)
             {
                 var s = SceneryRenderer.Build(era);
-                Assert.Greater(s.GetComponentsInChildren<Renderer>().Length, 10, era.Id); Assert.IsNotNull(GameObject.Find("Quad"), "sky quad " + era.Id);
-                Object.DestroyImmediate(s.gameObject); foreach (var q in Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)) if (q.name == "Quad") Object.DestroyImmediate(q.gameObject);
+                Assert.Greater(s.GetComponentsInChildren<Renderer>().Length, 10, era.Id);
+                Assert.IsNotNull(GameObject.Find(era.Look != null ? "PaintedSky" : "Quad"), "sky " + era.Id);
+                Object.DestroyImmediate(s.gameObject);
+                foreach (var q in Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)) if (q != null && (q.name == "Quad" || q.name == "PaintedSky" || q.name == "Sun" || q.name == "SunRays")) Object.DestroyImmediate(q.gameObject);
             }
         }
 
         [Test] public void GroundedEras_GetAFloor_SpaceDoesNot()
         {
-            var ground = SceneryRenderer.Build(Sim.Era(0)); var floorCount = ground.GetComponentsInChildren<Renderer>().Count(r => r.transform.localScale.x >= 99f);
+            var ground = SceneryRenderer.Build(Sim.Era(0));       // the painted Stone Age lays seamless ground tiles instead of one long floor block
+            var tiles = ground.GetComponentsInChildren<Transform>().Count(t => t.name == "Ground");
             var space = SceneryRenderer.Build(Sim.Era(5)); var none = space.GetComponentsInChildren<Renderer>().Count(r => r.transform.localScale.x >= 99f);
-            Assert.AreEqual(1, floorCount); Assert.AreEqual(0, none);
+            Assert.Greater(tiles, 2, "ground tiles cover the floor"); Assert.AreEqual(0, none);
+            var tops = ground.GetComponentsInChildren<Transform>().Where(t => t.name == "Ground").Select(t => t.position.y).Distinct().Count();
+            Assert.AreEqual(1, tops, "every tile sits on the same floor line, so they join up");
         }
 
         [Test] public void Era_ColoursTheSunAndSky()

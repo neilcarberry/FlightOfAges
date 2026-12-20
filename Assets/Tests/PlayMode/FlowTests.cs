@@ -38,12 +38,12 @@ namespace SkyAges.Tests
             flow.StartLevel(0, 0);
             Assert.AreEqual(GameState.Playing, flow.State); Assert.IsFalse(GameTime.Paused); Assert.IsTrue(Run.PlayerAlive);
             Assert.AreEqual(0, Run.Era.Index); Assert.AreEqual(0, Run.LevelIndex); Assert.IsTrue(Arena.Intro, "every Dawn of Flight level opens with a leap");
-            Assert.IsNotNull(flow.Runner); Assert.AreEqual("Dawn of Flight  1-6", flow.BannerTitle);
+            Assert.IsNotNull(flow.Runner); Assert.AreEqual("Dawn of Flight  1-4", flow.BannerTitle);
         }
 
-        [Test] public void LaterLevels_ScrollFaster() { flow.StartLevel(2, 4); Assert.AreEqual(6f + 4 * 0.25f, Arena.Scroll, 0.001f); Assert.AreEqual(2, Run.Era.Index); }
+        [Test] public void LaterLevels_ScrollFaster() { flow.StartLevel(2, 2); Assert.AreEqual(6f + 2 * 0.25f, Arena.Scroll, 0.001f); Assert.AreEqual(2, Run.Era.Index); }
 
-        [Test] public void BossLevel_IsAnnouncedAsSuch() { flow.StartLevel(1, 5); Assert.IsTrue(Run.IsBossLevel); Assert.AreEqual("Boss level!", flow.BannerSub); }
+        [Test] public void BossLevel_IsAnnouncedAsSuch() { flow.StartLevel(1, 3); Assert.IsTrue(Run.IsBossLevel); Assert.AreEqual("Boss level!", flow.BannerSub); }
 
         [Test] public void Restarting_LeavesNoDebrisBehind()
         {
@@ -65,21 +65,21 @@ namespace SkyAges.Tests
             Assert.IsTrue(GameTime.Paused);
         }
 
-        [Test] public void LaterLevels_PayBiggerBonuses() { flow.StartLevel(0, 3); int s = Progress.Shards; EventBus.Publish(new LevelCleared()); Assert.AreEqual(s + 50 + 75, Progress.Shards); Assert.AreEqual(4, Progress.Unlocked); }
+        [Test] public void LaterLevels_PayBiggerBonuses() { flow.StartLevel(0, 2); int s = Progress.Shards; EventBus.Publish(new LevelCleared()); Assert.AreEqual(s + 50 + 50, Progress.Shards); Assert.AreEqual(3, Progress.Unlocked); }
 
         [Test] public void ReplayingAnOldLevel_NeverRelocksProgress()
         {
-            flow.StartLevel(0, 4); EventBus.Publish(new LevelCleared()); flow.StartLevel(0, 0); EventBus.Publish(new LevelCleared());
-            Assert.AreEqual(5, Progress.Unlocked);
+            flow.StartLevel(0, 2); EventBus.Publish(new LevelCleared()); flow.StartLevel(0, 0); EventBus.Publish(new LevelCleared());
+            Assert.AreEqual(3, Progress.Unlocked);
         }
 
         [Test] public void BeatingABoss_CompletesTheEra_WithABigBonus()
         {
-            flow.StartLevel(0, 5); int s = Progress.Shards; EventBus.Publish(new LevelCleared());
-            Assert.AreEqual(GameState.EraComplete, flow.State); Assert.AreEqual(s + 50 + 125 + 500, Progress.Shards); Assert.AreEqual(6, Progress.Unlocked);
+            flow.StartLevel(0, 3); int s = Progress.Shards; EventBus.Publish(new LevelCleared());
+            Assert.AreEqual(GameState.EraComplete, flow.State); Assert.AreEqual(s + 50 + 75 + 500, Progress.Shards); Assert.AreEqual(4, Progress.Unlocked);
         }
 
-        [Test] public void BeatingTheLastBoss_WinsTheGame() { flow.StartLevel(6, 5); EventBus.Publish(new LevelCleared()); Assert.AreEqual(GameState.Victory, flow.State); }
+        [Test] public void BeatingTheLastBoss_WinsTheGame() { flow.StartLevel(6, 3); EventBus.Publish(new LevelCleared()); Assert.AreEqual(GameState.Victory, flow.State); }
 
         [Test] public void LevelCleared_IsIgnoredOutsideAPlayingLevel()
         {

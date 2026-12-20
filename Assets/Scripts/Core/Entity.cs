@@ -8,9 +8,10 @@ namespace SkyAges.Core
     /// <summary>
     /// An Entity is just a handle: a position, a team, a visual and a list of components.
     /// All behaviour lives in <see cref="EntityComponent"/>s, ticked in order by the <see cref="World"/>.
-    /// Gameplay uses a 2D plane (x = right, y = up); the transform is synced from <see cref="Pos"/> each frame.
+    /// It is a plain C# object; its Unity side (a GameObject placed at <see cref="Pos"/> with the model as a child)
+    /// lives in <see cref="View"/>. Gameplay uses a 2D plane (x = right, y = up).
     /// </summary>
-    public class Entity : MonoBehaviour
+    public class Entity
     {
         public Vector2 Pos, Vel;
         /// <summary>
@@ -23,20 +24,23 @@ namespace SkyAges.Core
         public Vector2 Half;
         public Team Team;
         public string Kind = "";
+        /// <summary>The Unity side of this entity: its root GameObject.</summary>
+        public EntityView View { get; private set; }
+        /// <summary>The model, a child of <see cref="View"/>'s root.</summary>
         public Transform Visual { get; private set; }
         public bool Alive { get; private set; }
         /// <summary>Disabled entities are not ticked and are hidden (e.g. the player after dying).</summary>
-        public bool Enabled { get { return gameObject.activeSelf; } set { gameObject.SetActive(value); } }
+        public bool Enabled { get { return View.Active; } set { View.Active = value; } }
 
         internal readonly List<EntityComponent> Components = new List<EntityComponent>();
         internal Vector2 LastPos;
 
+        Entity() { }
+
         public static Entity Create(string kind, Team team, Vector2 pos)
         {
-            var go = new GameObject(kind);
-            var e = go.AddComponent<Entity>();
-            e.Kind = kind; e.Team = team; e.Pos = pos; e.LastPos = pos; e.Alive = true;
-            go.transform.position = new Vector3(pos.x, pos.y, 0);
+            var e = new Entity { Kind = kind, Team = team, Pos = pos, LastPos = pos, Alive = true };
+            e.View = new EntityView(e);
             World.Instance.Register(e);
             return e;
         }
@@ -45,20 +49,26 @@ namespace SkyAges.Core
         public void SetVisual(Transform visual)
         {
             Visual = visual;
-            visual.SetParent(transform, false);
-            visual.localPosition = Vector3.zero;
+            View.Attach(visual);
+        }
+
+        /// <summary>Attach the model at a uniform scale.</summary>
+        public void SetVisual(Transform visual, float scale)
+        {
+            visual.localScale = Vector3.one * scale;
+            SetVisual(visual);
         }
 
         /// <summary>Take a component off this entity again (e.g. an ability that only exists for one boss fight).</summary>
         public void Remove(EntityComponent c)
         {
             if (c == null) return;
-            Components.Remove(c); Destroy(c);
+            Components.Remove(c); c.Enabled = false;
         }
 
-        public T Add<T>() where T : EntityComponent
+        public T Add<T>() where T : EntityComponent, new()
         {
-            var c = gameObject.AddComponent<T>();
+            var c = new T();
             c.Bind(this);
             Components.Add(c);
             return c;
@@ -82,10 +92,11 @@ namespace SkyAges.Core
         {
             if (!Alive) return;
             Alive = false;
-            for (int i = 0; i < Components.Count; i++) if (Components[i] != null) Components[i].OnDespawn();
+            for (int i = 0; i < Components.Count; i++) Components[i].OnDespawn();
             World.Instance.Unregister(this);
-            Destroy(gameObject);
+            View.Destroy();
         }
-    }
 
+        public override string ToString() { return Kind + (Alive ? "" : " (despawned)"); }
+    }
 }

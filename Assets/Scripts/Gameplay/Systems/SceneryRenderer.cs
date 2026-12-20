@@ -17,7 +17,10 @@ namespace SkyAges.Gameplay
         class LayerState { public LayerDef Def; public List<Piece> Pieces = new List<Piece>(); }
 
         List<LayerState> layers = new List<LayerState>();
-        Transform sky, floor; EraDef era; Camera cam;
+        Transform sky, floor; EraDef era; Camera cam; bool painted;
+        readonly List<Transform> camParts = new List<Transform>();       // sun, light shafts: attached to the camera like the sky
+        /// <summary>This era is drawn with its modern look (painted sky, haze, post-processing).</summary>
+        public bool Painted { get { return painted; } }
 
         public static SceneryRenderer Build(EraDef era)
         {
@@ -30,11 +33,21 @@ namespace SkyAges.Gameplay
         void Init(EraDef e)
         {
             era = e; var view = Services.Get<GameView>(); cam = view.Cam;
+            painted = era.Look != null && ModernScenery.Available;
+            if (painted)
+            {
+                sky = ModernScenery.BuildSky(era.Look, cam, camParts);
+                ModernScenery.ApplyLook(era.Look, view, transform);
+                if (era.Look.Motes) MoteField.Build(transform, Color.Lerp(era.Look.SunColor, Color.white, 0.4f), 45);
+                if (era.Scenery != null) foreach (var l in era.Scenery.Layers) layers.Add(new LayerState { Def = l });
+                for (int i = 0; i < 2; i++) foreach (var l in layers) Fill(l);
+                return;
+            }
+            ModernScenery.ClearLook(view);
             var tex = new Texture2D(1, 64, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             for (int i = 0; i < 64; i++) tex.SetPixel(0, i, Color.Lerp(era.SkyBottom, era.SkyTop, i / 63f));
             tex.Apply();
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            Destroy(q.GetComponent<Collider>());
+            var q = new GameObject("Quad"); q.AddComponent<MeshFilter>().sharedMesh = UvMapper.Source(PrimitiveType.Quad); q.AddComponent<MeshRenderer>();
             var mat = new Material(Resources.Load<Material>("Sky")); mat.mainTexture = tex; mat.renderQueue = 1000;
             q.GetComponent<Renderer>().sharedMaterial = mat;
             sky = q.transform; sky.SetParent(cam.transform, false); sky.localPosition = new Vector3(0, 0, 150f);
@@ -59,9 +72,17 @@ namespace SkyAges.Gameplay
             int guard = 0;
             while (rightmost < Edge(zMid) + 12f && guard++ < 200)
             {
-                float z = Random.Range(d.ZMin, d.ZMax);
-                float x = rightmost + d.Spacing * Random.Range(0.6f, 1.4f);
+                float z = d.Exact ? d.ZMin : Random.Range(d.ZMin, d.ZMax);
+                float x = rightmost + (d.Exact ? d.Spacing : d.Spacing * Random.Range(0.6f, 1.4f));
                 rightmost = x;
+                if (ModernScenery.IsPainted(d.Kind))
+                {
+                    float psc = d.Exact ? 1f : Random.Range(d.SMin, d.SMax), half;
+                    var pt = ModernScenery.Build(d, era, psc, new System.Random(Random.Range(0, int.MaxValue)), out half);
+                    pt.SetParent(transform, false);
+                    var pp = new Piece { T = pt, X = x, Z = z, W = half, R = Random.value };
+                    l.Pieces.Add(pp); Place(l, pp); continue;
+                }
                 var t = BuildPiece(d.Kind, d.Glow);
                 float depthT = Mathf.Clamp01((z - 5f) / 100f);
                 Color c = Color.Lerp(d.Color, era.SkyBottom, depthT * 0.7f) * Random.Range(0.9f, 1.05f); c.a = 1;
@@ -79,14 +100,15 @@ namespace SkyAges.Gameplay
         void Place(LayerState l, Piece p)
         {
             var d = l.Def; float f = (Arena.CamDist + p.Z) / Arena.CamDist, y;
-            if (d.Anchor == Anchor.Bottom) y = -Arena.HalfH * f + Mathf.Lerp(d.YMin, d.YMax, p.R) * f - Arena.GroundDrop;
+            if (d.Kind == PieceKind.Ground) y = Arena.FloorTop - Arena.GroundDrop;                 // painted ground: its surface is the floor line
+            else if (d.Anchor == Anchor.Bottom) y = -Arena.HalfH * f + Mathf.Lerp(d.YMin, d.YMax, p.R) * f - Arena.GroundDrop;
             else if (d.Anchor == Anchor.Floor) y = -Arena.HalfH + 1.2f + 0.15f - Arena.GroundDrop;
             else y = Mathf.Lerp(-Arena.HalfH * f, Arena.HalfH * f, p.R * 0.95f + 0.03f);
             p.T.position = new Vector3(p.X, y, p.Z);
         }
 
         // The sky hangs off the camera, so it must be released with the scenery or skies pile up.
-        void OnDestroy() { if (sky != null) Destroy(sky.gameObject); }
+        void OnDestroy() { if (sky != null) Destroy(sky.gameObject); foreach (var t in camParts) if (t != null) Destroy(t.gameObject); }
 
         void LateUpdate()
         {

@@ -136,7 +136,7 @@ namespace SkyAges.Tests
         {
             Sim.Own("e2_Drone", 2); var p = Sim.Player(2); Sim.Input.Fire = true; Sim.Step(1f);
             Assert.AreEqual(2, GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name == "Drone"));
-            var weak = Object.FindObjectsByType<Projectile>(FindObjectsSortMode.None).Where(s => s.E.Team == Team.Player && Mathf.Approximately(s.Damage, 0.6f));
+            var weak = World.Instance.TeamList(Team.Player).Select(e => e.Get<Projectile>()).Where(s => s != null && Mathf.Approximately(s.Damage, 0.6f));
             Assert.Greater(weak.Count(), 0, "drone shots do 60% damage");
         }
 

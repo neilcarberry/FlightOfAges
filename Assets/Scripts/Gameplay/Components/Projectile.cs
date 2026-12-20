@@ -15,20 +15,21 @@ namespace SkyAges.Gameplay
         public float DepthVel;             // speed along the view axis (straight-ahead trench view only)
         readonly List<Entity> alreadyHit = new List<Entity>();
 
-        public static Projectile Spawn(Team team, Vector2 pos, Vector2 vel, Color c, float size = 0.35f, float damage = 1f, bool oval = true, Entity owner = null)
+        /// <param name="visual">A model to fly instead of the plain coloured pellet (a stone, a burning feather...).</param>
+        public static Projectile Spawn(Team team, Vector2 pos, Vector2 vel, Color c, float size = 0.35f, float damage = 1f, bool oval = true, Entity owner = null, Transform visual = null)
         {
             var e = Entity.Create("shot", team, pos);
             e.Radius = size * 0.8f;
-            var v = Prim.Shot(c, size, oval); e.SetVisual(v);
+            var v = visual != null ? visual : Prim.Shot(c, size, oval); e.SetVisual(v);
             if (vel.sqrMagnitude > 0.01f) v.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg);
             var p = e.Add<Projectile>(); p.Vel = vel; p.Damage = damage; p.Owner = owner;
             return p;
         }
 
         /// <summary>A shot in the straight-ahead trench view: it flies along the view axis as well as across.</summary>
-        public static Projectile Spawn3(Team team, Vector2 pos, float depth, Vector2 vel, float depthVel, Color c, float size = 0.35f, float damage = 1f, bool oval = true, Entity owner = null)
+        public static Projectile Spawn3(Team team, Vector2 pos, float depth, Vector2 vel, float depthVel, Color c, float size = 0.35f, float damage = 1f, bool oval = true, Entity owner = null, Transform visual = null)
         {
-            var p = Spawn(team, pos, vel, c, size, damage, oval, owner);
+            var p = Spawn(team, pos, vel, c, size, damage, oval, owner, visual);
             p.E.Depth = depth; p.E.DepthReach = 0.5f; p.DepthVel = depthVel; p.Orient();
             return p;
         }

@@ -1,0 +1,4 @@
+# Only the browser build and the Docker files go into the image build context (Library/ etc. are gigabytes).
+*
+!Builds/WebGL/**
+!Docker/**

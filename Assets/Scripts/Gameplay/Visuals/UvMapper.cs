@@ -16,7 +16,8 @@ namespace SkyAges.Gameplay
         static readonly Dictionary<PrimitiveType, Mesh> source = new Dictionary<PrimitiveType, Mesh>();
         static readonly Dictionary<string, Mesh> cache = new Dictionary<string, Mesh>();
 
-        static Mesh Source(PrimitiveType t)
+        /// <summary>Unity's stock mesh for a primitive shape (fetched once; parts share it instead of each making a primitive with a collider).</summary>
+        public static Mesh Source(PrimitiveType t)
         {
             Mesh m;
             if (source.TryGetValue(t, out m) && m != null) return m;

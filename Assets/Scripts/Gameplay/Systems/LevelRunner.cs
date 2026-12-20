@@ -11,6 +11,8 @@ namespace SkyAges.Gameplay
     public class LevelRunner : ISystem, System.IDisposable
     {
         public bool RunsWhilePaused { get { return false; } }
+        /// <summary>How long a normal (non-boss) level lasts: 30s for the first, 6s more for each after.</summary>
+        public static float Length(int levelIndex) { return 30f + levelIndex * 6f; }
         public float LevelTime { get; private set; }
         float spawnT = 1.5f, finishDelay = -1f; bool bossSpawned, bossDown, done;
 
@@ -30,7 +32,7 @@ namespace SkyAges.Gameplay
             {
                 if (!bossSpawned && LevelTime > ContentDb.Bosses.Get(Run.Era.BossId).LeadTime) { bossSpawned = true; Hostiles.Clear(); BossFactory.Spawn(Run.Era); }
             }
-            else if (LevelTime >= 40f + Run.LevelIndex * 6f) { Finish(); return; }
+            else if (LevelTime >= Length(Run.LevelIndex)) { Finish(); return; }
 
             if (boss && bossSpawned) return;                       // the boss supplies its own minions
             spawnT -= dt;

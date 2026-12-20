@@ -93,7 +93,7 @@ namespace SkyAges.Gameplay
             bg.position = p; bg.localScale = new Vector3(w, 0.16f, 0.05f);
             fg.position = p + new Vector3(-(w * (1 - f)) * 0.5f, 0, -0.05f); fg.localScale = new Vector3(w * f, 0.12f, 0.05f);
         }
-        public override void OnDespawn() { if (bg != null) { Destroy(bg.gameObject); Destroy(fg.gameObject); } }
+        public override void OnDespawn() { if (bg != null) { Object.Destroy(bg.gameObject); Object.Destroy(fg.gameObject); } }
     }
 
     /// <summary>Damage over time. Added on demand by shots with the Burn upgrade.</summary>

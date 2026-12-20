@@ -1,1 +1,1 @@
-{ "name": "SkyAges.Gameplay", "rootNamespace": "SkyAges.Gameplay", "references": ["SkyAges.Core"], "autoReferenced": true }
+{ "name": "SkyAges.Gameplay", "rootNamespace": "SkyAges.Gameplay", "references": ["SkyAges.Core", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"], "autoReferenced": true }

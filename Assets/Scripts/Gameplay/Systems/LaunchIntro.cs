@@ -37,7 +37,8 @@ namespace SkyAges.Gameplay
             legL = Prim.Find(p.Visual, "legL"); legR = Prim.Find(p.Visual, "legR"); wingL = Prim.Find(p.Visual, "wingL"); wingR = Prim.Find(p.Visual, "wingR");
             Arena.Intro = true; Arena.GroundDrop = Def.Height; Arena.Scroll = 0f;
             cliff = LaunchCliff.Build(Def, edgeX, StandTop);
-            for (int i = 0; i < Mathf.Max(2, Mathf.RoundToInt(Def.Height / 3f)); i++) clouds.Add(NewCloud(Random.Range(-14f, 22f)));
+            bool painted = era.Look != null && ModernScenery.Available;
+            for (int i = 0; i < Mathf.Max(2, Mathf.RoundToInt(Def.Height / (painted ? 6f : 3f))); i++) clouds.Add(NewCloud(Random.Range(-14f, 22f)));
             var rig = p.Get<ModelRig>(); if (rig != null) rig.Locked = true;
             Place(0f);
         }
@@ -45,7 +46,16 @@ namespace SkyAges.Gameplay
         Cloud NewCloud(float y)
         {
             float z = Random.Range(4f, 38f), f = (Arena.CamDist + z) / Arena.CamDist;
-            var root = new GameObject("FallCloud").transform; var c = Color.Lerp(Run.Era != null ? Run.Era.SkyBottom : Color.white, Color.white, 0.75f);
+            Transform root; var c = Color.Lerp(Run.Era != null ? Run.Era.SkyBottom : Color.white, Color.white, 0.75f);
+            var look = Run.Era != null ? Run.Era.Look : null;
+            if (look != null && ModernScenery.Available)
+            {
+                z = Random.Range(14f, 60f); f = (Arena.CamDist + z) / Arena.CamDist;
+                root = ModernScenery.CloudPiece(new Color(1f, 0.96f, 0.91f), Color.Lerp(look.Horizon, look.SkyMid, 0.6f), Random.Range(0.8f, 1.5f), Random.Range(0, 99999));
+                root.name = "FallCloud"; root.position = new Vector3(Random.Range(-Arena.HalfW * f, Arena.HalfW * f), y * f, z);
+                return new Cloud { T = root, Z = z };
+            }
+            root = new GameObject("FallCloud").transform;
             Prim.Part(root, Prim.Sph, Vector3.zero, new Vector3(6f, 1.8f, 3f), c);
             Prim.Part(root, Prim.Sph, new Vector3(2f, 0.3f, 0), new Vector3(4f, 1.7f, 2.5f), c);
             Prim.Part(root, Prim.Sph, new Vector3(-2.1f, 0.2f, 0), new Vector3(4f, 1.4f, 2.5f), c);

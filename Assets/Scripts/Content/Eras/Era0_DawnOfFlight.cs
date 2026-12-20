@@ -20,18 +20,21 @@ namespace SkyAges.Content
                 Gravity = 16f, FlapImpulse = 9f, MoveSpeed = 7f, FireInterval = 0.4f, ScrollSpeed = 4.5f,
                 SkyTop = C(0xE98B4A), SkyBottom = C(0xF7D9A0), Ground = C(0x6B4A2B), Accent = C(0xC8A06A), EnemyColor = C(0x7A5C8A),
                 BaseShots = 1, PlayerRadius = 1.0f, ProneFlapAxis = true,
-                Shot = new ShotStyle { Color = new Color(0.75f, 0.75f, 0.7f), Size = 0.4f, Speed = 18f, Gravity = 4f, Oval = false }
+                Shot = new ShotStyle { Color = new Color(0.75f, 0.75f, 0.7f), Size = 0.4f, Speed = 18f, Gravity = 4f, Oval = false, Model = Stones.Build }
             });
-            era.PlayerModel = () => BuildPlayer(era);
-            era.EnemyModel = tint => Creatures.Enemy(0, tint);
+            era.PlayerModel = () => Caveman.Build(era.Accent);
+            era.EnemyModel = tint => Beasts.StoneAge("straight", tint);
+            era.EnemyModelFor = Beasts.StoneAge;                                 // pteranodons, eagles and giant quetzalcoatlus by type
             era.Scenery = Scenery(era);
+            era.Look = Look();
             era.Launch = LaunchFor;
 
             ContentDb.Bosses.Add(new BossDef
             {
-                Id = "thunderbird", Name = "THUNDERBIRD", Model = BuildBoss, Half = new Vector2(3.4f, 2.4f),
+                Id = "thunderbird", Name = "THUNDERBIRD", Model = Thunderbird.Build, Half = new Vector2(3.4f, 2.4f),
                 ShotColor = new Color(1f, 0.85f, 0.2f), WarnColor = new Color(0.6f, 0.85f, 1f),
-                Patterns = () => new List<IBossPattern> { new SpreadPattern(), new LightningPattern(), new AimedPattern(), new ChargePattern() }
+                Stage = () => new StormStage(),
+                Patterns = () => new List<IBossPattern> { new StormFeathersPattern(), new ThunderStrikePattern(), new GalePattern(), new BallLightningPattern(), new SwoopPattern() }
             });
 
             Mechanics.Add(0, Mechanics.Wings, "Feather Wings", "Bigger, stronger feathers.");
@@ -42,22 +45,47 @@ namespace SkyAges.Content
             Mechanics.Add(0, Mechanics.Bomb, "Thunder Drum", "Call down the storm.");
         }
 
-        /// <summary>Every level starts with a leap, each from higher than the last: a rock, a crag, a hill, then mountains.</summary>
+        /// <summary>Every level starts with a leap, each from higher than the last: a rock, a hill, a mountain, then (the boss) a snowy peak.</summary>
         static LaunchDef LaunchFor(int level)
         {
-            switch (Mathf.Clamp(level, 0, 5))
+            switch (Mathf.Clamp(level, 0, 3))
             {
                 case 0: return new LaunchDef { Name = "a big rock", Height = 4f, Style = LaunchStyle.Rock, Body = C(0x8A8173), Top = C(0xA39A8A) };
-                case 1: return new LaunchDef { Name = "a rocky crag", Height = 9f, Style = LaunchStyle.Rock, Body = C(0x7A6F62), Top = C(0x8E8473) };
-                case 2: return new LaunchDef { Name = "a grassy hill", Height = 15f, Style = LaunchStyle.Grass, Body = C(0x7A5A38), Top = C(0x6E9B3F) };
-                case 3: return new LaunchDef { Name = "a mountain", Height = 24f, Style = LaunchStyle.Stone, Body = C(0x6F6A66), Top = C(0x857F79) };
-                case 4: return new LaunchDef { Name = "a great mountain", Height = 34f, Style = LaunchStyle.Stone, Body = C(0x5E5A5E), Top = C(0xE8EEF2) };
+                case 1: return new LaunchDef { Name = "a grassy hill", Height = 15f, Style = LaunchStyle.Grass, Body = C(0x7A5A38), Top = C(0x6E9B3F) };
+                case 2: return new LaunchDef { Name = "a mountain", Height = 28f, Style = LaunchStyle.Stone, Body = C(0x6F6A66), Top = C(0x857F79) };
                 default: return new LaunchDef { Name = "a snowy mountain", Height = 44f, Style = LaunchStyle.Snow, Body = C(0x55505A), Top = C(0xF4F8FB) };
             }
         }
 
+        /// <summary>Golden hour in a prehistoric valley: low sun behind the mountains, warm haze, cool shadows.</summary>
+        static LookDef Look()
+        {
+            return new LookDef
+            {
+                SkyTop = C(0x3F6EA3), SkyMid = C(0xEDB487), Horizon = C(0xFBDDA6), Haze = C(0xF3CFA2),
+                SunColor = C(0xFFE3AA), SunViewport = new Vector2(0.78f, 0.74f), SunSize = 2.4f,
+                HazeStart = 14f, HazeEnd = 175f, HazeAmount = 0.66f,
+                AmbientSky = new Color(0.62f, 0.7f, 0.86f), AmbientEquator = new Color(0.78f, 0.64f, 0.5f), AmbientGround = new Color(0.32f, 0.27f, 0.2f),
+                SunLight = C(0xFFD7A0), SunIntensity = 1.5f, FillLight = C(0xAFC4FF), FillIntensity = 0.8f,
+                Bloom = 0.9f, BloomThreshold = 0.95f, Vignette = 0.3f, Saturation = 16f, Contrast = 18f, Exposure = -0.05f,
+                DofStart = 70f, DofEnd = 170f, DofRadius = 1.2f
+            };
+        }
+
         static SceneryDef Scenery(EraDef e)
         {
+            if (true) return new SceneryDef()
+                .Paint(PieceKind.Ridge, 120, 145, 45, Anchor.Bottom, C(0x5F6E9E), C(0xF6F0EE), 1.6f, 2.3f, 4.5f, 7f)
+                .Paint(PieceKind.Volcano, 100, 110, 220, Anchor.Bottom, C(0x4B4048), C(0xFF6A20), 1.1f, 1.3f, 2f, 3f)
+                .Paint(PieceKind.Ridge, 75, 95, 38, Anchor.Bottom, C(0x4D5877), new Color(0, 0, 0, 0), 1.2f, 1.6f, 2.5f, 4f)
+                .Paint(PieceKind.CloudSoft, 50, 120, 30, Anchor.Sky, C(0xFFF5E8), C(0xE6B29E), 1.6f, 3f)
+                .Paint(PieceKind.Birds, 45, 70, 90, Anchor.Sky, C(0x3A3042), C(0x3A3042), 1f, 1.2f)
+                .Paint(PieceKind.HillRow, 30, 50, 35, Anchor.Bottom, C(0x93AA5A), C(0x41593A), 1f, 1.6f, 0f, 1.5f)
+                .Paint(PieceKind.HillRow, 16, 24, 28, Anchor.Bottom, C(0x72A04A), C(0x2F4B2D), 0.8f, 1.2f, -0.5f, 0.5f)
+                .Paint(PieceKind.Tree, 6, 14, 12, Anchor.Bottom, C(0x3F6E35), C(0x5A3F2A), 0.6f, 1.0f, 1.1f, 1.3f)
+                .Paint(PieceKind.Ground, 0.6f, 0.6f, 16, Anchor.Floor, C(0x7DB24A), C(0x6B4A2E), 1f, 1f, 0f, 0f, true)
+                .Paint(PieceKind.Fern, -7, -4.5f, 6, Anchor.Bottom, C(0x1E2C1B), C(0x3C5A2E), 0.45f, 0.7f, -0.3f, 0f);
+            // (the simple look, kept for reference)
             var g = e.Ground; var cloud = Mix(e.SkyBottom, Color.white, 0.6f);
             return new SceneryDef()
                 .Add(PieceKind.Mountain, 55, 80, 26, Anchor.Bottom, Mix(g, Color.gray, 0.4f), 1.1f, 1.8f, -3f, 0f)
@@ -66,64 +94,5 @@ namespace SkyAges.Content
                 .Add(PieceKind.Bump, 0, 0, 5, Anchor.Floor, Mix(g, Color.white, 0.12f), 0.6f, 1.4f);
         }
 
-        /// <summary>Feathered caveman: arms (pivots "wingL"/"wingR") covered in feathers, laid flat in a flying pose.</summary>
-        static Transform BuildPlayer(EraDef e)
-        {
-            Prim.Era = 0;
-            var root = new GameObject("Player").transform;
-            var skin = new Color(0.85f, 0.6f, 0.4f); var hair = new Color(0.12f, 0.08f, 0.05f);
-            // built upright, then laid flat in a superman-style flying pose (head forward, legs trailing)
-            var pose = Pivot(root, "pose", Zero); pose.localEulerAngles = new Vector3(0, 0, -84f);
-            PartT(pose, Cube, Zero, new Vector3(0.7f, 1f, 0.5f), "skin", skin);
-            PartT(pose, Cube, new Vector3(0, -0.45f, 0), new Vector3(0.75f, 0.35f, 0.55f), "hide", new Color(0.45f, 0.3f, 0.15f));
-            // head on its own pivot, counter-rotated against the body lean so the face looks straight ahead
-            var head = Pivot(pose, "head", new Vector3(0.05f, 0.85f, 0)); head.localEulerAngles = new Vector3(0, 0, 84f);
-            PartT(head, Sph, Zero, Vector3.one * 0.6f, "skin", skin);
-            PartT(head, Cube, new Vector3(0, 0.2f, 0), new Vector3(0.62f, 0.2f, 0.62f), "hide", hair);
-            PartT(head, Cube, new Vector3(-0.14f, 0f, 0), new Vector3(0.28f, 0.45f, 0.56f), "hide", hair);
-            Part(head, Sph, new Vector3(0.25f, 0.07f, 0.15f), Vector3.one * 0.11f, new Color(0.08f, 0.05f, 0.03f));
-            Part(head, Sph, new Vector3(0.25f, 0.07f, -0.15f), Vector3.one * 0.11f, new Color(0.08f, 0.05f, 0.03f));
-            Part(head, Cube, new Vector3(0.3f, -0.04f, 0), new Vector3(0.12f, 0.1f, 0.09f), skin * 0.85f);
-            Part(head, Cube, new Vector3(0.24f, 0.15f, 0), new Vector3(0.1f, 0.05f, 0.4f), hair);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var leg = Pivot(pose, side < 0 ? "legL" : "legR", new Vector3(-0.1f, -0.6f, -side * 0.1f));      // hinged at the hip
-                PartT(leg, Cube, new Vector3(0, -0.4f, 0), new Vector3(0.22f, 0.8f, 0.22f), "skin", skin);
-            }
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var arm = Pivot(pose, side < 0 ? "wingL" : "wingR", new Vector3(0, 0.35f, side * 0.3f));
-                PartT(arm, Cube, new Vector3(0, 0, side * 0.9f), new Vector3(0.2f, 0.2f, 1.8f), "skin", skin);
-                for (int i = 0; i < 6; i++)
-                {
-                    var fc = i % 2 == 0 ? Color.white : e.Accent;
-                    PartT(arm, Cube, new Vector3(0, -0.35f, side * (0.3f + i * 0.28f)), new Vector3(0.05f, 0.9f, 0.24f), "feather", fc, new Vector3(-side * 12f, 0, 0));
-                }
-            }
-            return root;
-        }
-
-        static Transform BuildBoss()
-        {
-            Prim.Era = 0;
-            var root = new GameObject("Boss").transform; var m = Pivot(root, "model", Zero);
-            var dark = new Color(0.15f, 0.2f, 0.45f); var gold = new Color(1f, 0.8f, 0.2f); var red = new Color(0.9f, 0.25f, 0.2f);
-            PartT(m, Sph, Zero, new Vector3(5f, 3.2f, 2.8f), "plumage", dark);
-            PartT(m, Sph, new Vector3(-2.8f, 1.2f, 0), Vector3.one * 2f, "plumage", dark);
-            PartT(m, Cube, new Vector3(-4f, 1f, 0), new Vector3(1.8f, 0.5f, 0.6f), "bone", gold, new Vector3(0, 0, -15));
-            PartT(m, Cube, new Vector3(-3.6f, 1.5f, 0), new Vector3(0.9f, 0.18f, 0.6f), "bone", gold, new Vector3(0, 0, 25));
-            Part(m, Sph, new Vector3(-3.3f, 1.8f, 0.7f), Vector3.one * 0.4f, new Color(1f, 1f, 0.4f), default(Vector3), true);
-            Part(m, Sph, new Vector3(-3.3f, 1.8f, -0.7f), Vector3.one * 0.4f, new Color(1f, 1f, 0.4f), default(Vector3), true);
-            Part(m, Sph, Zero, new Vector3(1.4f, 1.4f, 3f), new Color(0.4f, 0.8f, 1f), default(Vector3), true, "core");
-            for (int s = -1; s <= 1; s += 2)
-            {
-                var w = Pivot(m, s < 0 ? "wingL" : "wingR", new Vector3(0, 0.6f, s * 1.2f));
-                for (int i = 0; i < 5; i++)
-                    PartT(w, Cube, new Vector3(-0.4f + i * 0.35f, 0, s * (1.2f + i * 1.1f)), new Vector3(2.6f - i * 0.2f, 0.12f, 1.3f), "plumage", i % 2 == 0 ? red : gold, new Vector3(0, s * (8f + i * 4f), 0));
-            }
-            for (int i = 0; i < 4; i++)
-                PartT(m, Cube, new Vector3(3f, -0.5f + i * 0.5f, 0), new Vector3(2.4f, 0.14f, 0.5f), "plumage", i % 2 == 0 ? red : gold, new Vector3(0, 0, (i - 1.5f) * 12f));
-            return root;
-        }
     }
 }

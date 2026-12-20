@@ -7,10 +7,9 @@ namespace SkyAges.Tests
     /// <summary>The stat-changing mechanics (abilities that need a player entity are covered in PlayMode).</summary>
     public class MechanicsTests
     {
-        GameObject go; PlayerStats stats; UpgradeCtx ctx;
+        PlayerStats stats; UpgradeCtx ctx;
 
-        [SetUp] public void SetUp() { go = new GameObject("stats"); stats = go.AddComponent<PlayerStats>(); ctx = new UpgradeCtx { Stats = stats }; }
-        [TearDown] public void TearDown() { Object.DestroyImmediate(go); }
+        [SetUp] public void SetUp() { stats = new PlayerStats(); ctx = new UpgradeCtx { Stats = stats }; }
 
         [Test] public void Power_AddsQuarterDamagePerLevel() { Mechanics.Power.Apply(ctx, 4); Assert.AreEqual(2f, stats.Damage, 1e-4f); }
         [Test] public void FireRate_ShortensDelayByEightPercentPerLevel() { Mechanics.FireRate.Apply(ctx, 2); Assert.AreEqual(0.92f * 0.92f, stats.FireDelay, 1e-4f); }

@@ -14,6 +14,8 @@ namespace SkyAges.Gameplay
     {
         public BossDef Def;
         public float RestX, TargetY;
+        /// <summary>An attack is flying the boss itself (a swoop): the stage's idle hover keeps its hands off.</summary>
+        public bool Steering;
         public Health Hp { get; private set; }
         public IBossStage Stage { get; private set; }
         public IList<IBossPattern> Patterns { get { return patterns; } }

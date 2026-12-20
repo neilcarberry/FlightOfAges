@@ -163,7 +163,7 @@ namespace SkyAges.Gameplay
             for (int i = 0; i < n; i++)
             {
                 float k = i - (n - 1) * 0.5f;
-                var p = Projectile.Spawn3(Team.Player, E.Pos + new Vector2(k * 0.4f, 0), 0.5f, new Vector2(k * 0.8f, 0), s.Speed * 1.3f, s.Color, s.Size * 1.3f, stats.Damage, s.Oval, E);
+                var p = Projectile.Spawn3(Team.Player, E.Pos + new Vector2(k * 0.4f, 0), 0.5f, new Vector2(k * 0.8f, 0), s.Speed * 1.3f, s.Color, s.Size * 1.3f, stats.Damage, s.Oval, E, s.MakeVisual(s.Size * 1.3f));
                 p.Life = 2.5f; p.Pierce = stats.Pierce; p.Burn = stats.Burn; p.Homing = stats.Homing;
             }
         }
@@ -171,7 +171,7 @@ namespace SkyAges.Gameplay
         {
             int n = Era.BaseShots + stats.ExtraShots; var s = Era.Shot;
             float close = Arena.TopDown ? Arena.OrbitDamage((E.Pos - Arena.OrbitCentre).magnitude) : 1f;      // close to the station hits harder
-            if (close != 1f) { s = new ShotStyle { Color = Color.Lerp(s.Color, Color.white, Mathf.Clamp01(close - 1f) * 0.6f), Size = s.Size * Mathf.Sqrt(close), Speed = s.Speed, Gravity = s.Gravity, Oval = s.Oval }; }
+            if (close != 1f) { s = new ShotStyle { Color = Color.Lerp(s.Color, Color.white, Mathf.Clamp01(close - 1f) * 0.6f), Size = s.Size * Mathf.Sqrt(close), Speed = s.Speed, Gravity = s.Gravity, Oval = s.Oval, Model = s.Model }; }
             if (Arena.ForwardView) { ShootDownTrench(n, s); return; }
             Vector2 fwd = Forward(), side = new Vector2(-fwd.y, fwd.x); float baseAng = Mathf.Atan2(fwd.y, fwd.x);
             for (int i = 0; i < n; i++)
@@ -179,7 +179,7 @@ namespace SkyAges.Gameplay
                 float k = i - (n - 1) * 0.5f, ang = k * 5f, yoff = k * 0.25f;
                 float a = baseAng + ang * Mathf.Deg2Rad;
                 var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
-                var p = Projectile.Spawn(Team.Player, E.Pos + fwd * (1.2f * ModelScale.Player + 0.2f) + side * yoff, dir * s.Speed, s.Color, s.Size, stats.Damage * close, s.Oval, E);
+                var p = Projectile.Spawn(Team.Player, E.Pos + fwd * (1.2f * ModelScale.Player + 0.2f) + side * yoff, dir * s.Speed, s.Color, s.Size, stats.Damage * close, s.Oval, E, s.MakeVisual(s.Size));
                 p.Life = 2f; p.Pierce = stats.Pierce; p.Burn = stats.Burn; p.Homing = stats.Homing; p.Gravity = s.Gravity;
             }
         }

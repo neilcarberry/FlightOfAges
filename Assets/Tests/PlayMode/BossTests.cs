@@ -107,7 +107,7 @@ namespace SkyAges.Tests
                             minX = Mathf.Min(minX, boss.Pos.x); peak = Mathf.Max(peak, World.Instance.TeamList(Team.Enemy).Count(e => e.Alive && e != boss));
                             yield return null;
                         }
-                        if (pattern is ChargePattern) { Assert.Less(minX, startX - 6f, label + " should lunge across the screen"); Assert.AreEqual(brain.RestX, boss.Pos.x, 0.01f, label + " returns to rest"); }
+                        if (pattern is ChargePattern || pattern is SwoopPattern) { Assert.Less(minX, startX - 6f, label + " should lunge across the screen"); Assert.AreEqual(brain.RestX, boss.Pos.x, 0.01f, label + " returns to rest"); }
                         else Assert.Greater(peak, 0, label + " should put hostiles on screen");
                         Hostiles.Clear(); yield return null;
                     }
@@ -139,7 +139,7 @@ namespace SkyAges.Tests
             BossBrain brain; var boss = Spawn(0, out brain); var h = boss.Get<Health>(); brain.StopAllCoroutines();
             yield return null;
             h.Targetable = true; boss.Pos = new Vector2(8, 0); Run.Player.Pos = new Vector2(0, 0);
-            Run.Player.Get<FlightMotor>().enabled = false; Sim.Input.Fire = true;
+            Run.Player.Get<FlightMotor>().Enabled = false; Sim.Input.Fire = true;
             yield return Until(() => h.Hp < h.Max, 10f, "damage");
         }
 

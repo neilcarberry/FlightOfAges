@@ -12,7 +12,7 @@ namespace SkyAges.Gameplay
             float size = def.Size * ModelScale.Enemy;
             var e = Entity.Create("enemy:" + def.Id, Team.Enemy, pos);
             e.Radius = Mathf.Max(0.4f, 0.9f * size);
-            var visual = era.EnemyModel(tint); visual.localScale = Vector3.one * size; e.SetVisual(visual);
+            e.SetVisual(era.EnemyModelFor != null ? era.EnemyModelFor(def.Id, tint) : era.EnemyModel(tint), size);
 
             e.Add<Health>().Init(Mathf.Max(1f, Mathf.Round(hpBase * def.HpMul)));
             e.Add<Bounty>().Score = def.Score;
@@ -34,7 +34,7 @@ namespace SkyAges.Gameplay
             Prim.Era = era.Index;
             var e = Entity.Create("player", Team.Player, new Vector2(-Arena.HalfW * 0.6f, 0));
             e.Radius = era.PlayerRadius * ModelScale.Player;
-            var visual = era.PlayerModel(); visual.localScale = Vector3.one * ModelScale.Player; e.SetVisual(visual);
+            e.SetVisual(era.PlayerModel(), ModelScale.Player);
 
             var health = e.Add<Health>(); health.DespawnOnDeath = false;
             var stats = e.Add<PlayerStats>();
@@ -65,7 +65,7 @@ namespace SkyAges.Gameplay
             var def = ContentDb.Bosses.Get(era.BossId);
             var e = Entity.Create("boss", Team.Enemy, new Vector2(Arena.HalfW + 10f, 0));
             e.Half = def.Half * ModelScale.Boss;
-            var visual = def.Model(); visual.localScale = Vector3.one * ModelScale.Boss; e.SetVisual(visual);
+            e.SetVisual(def.Model(), ModelScale.Boss);
 
             var stats = Run.Stats; float power = stats != null ? stats.PowerFactor : 1f;
             var health = e.Add<Health>();

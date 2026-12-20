@@ -28,7 +28,7 @@ namespace SkyAges.Tests
             foreach (var e in Eras()) { Assert.IsNotEmpty(e.Name, e.Id); Assert.IsNotEmpty(e.Subtitle, e.Id); Assert.IsNotEmpty(e.Vehicle, e.Id); Assert.IsNotEmpty(e.Weapon, e.Id); }
         }
 
-        [Test] public void EveryEra_HasSixLevels_TheLastBeingTheBoss() { foreach (var e in Eras()) Assert.AreEqual(6, e.Levels, e.Id); Assert.AreEqual(42, ContentDb.TotalLevels); }
+        [Test] public void EveryEra_HasFourLevels_TheLastBeingTheBoss() { foreach (var e in Eras()) Assert.AreEqual(4, e.Levels, e.Id); Assert.AreEqual(28, ContentDb.TotalLevels); }
 
         [Test] public void EveryEra_HasModelsScenerySkyAndShot()
         {
@@ -170,7 +170,7 @@ namespace SkyAges.Tests
         {
             float Hp(int era, int lvl) { Run.BeginLevel(ContentDb.Era(era), lvl); return Difficulty.EnemyHp(); }
             Assert.AreEqual(2f, Hp(0, 0));
-            Assert.Greater(Hp(0, 5), Hp(0, 0)); Assert.Greater(Hp(1, 0), Hp(0, 0)); Assert.Greater(Hp(6, 5), Hp(3, 5));
+            Assert.Greater(Hp(0, 3), Hp(0, 0)); Assert.Greater(Hp(1, 0), Hp(0, 0)); Assert.Greater(Hp(6, 3), Hp(3, 3));
         }
 
         // ------------------------------------------------------------ upgrades
@@ -238,12 +238,12 @@ namespace SkyAges.Tests
             foreach (var b in ContentDb.Bosses.All) Assert.GreaterOrEqual(b.LeadTime, 5f, b.Id);
         }
 
-        [Test] public void OnlyTheJetAndSpaceBosses_UseCustomFightStyles()
+        [Test] public void OnlyTheThunderbirdJetAndSpaceBosses_UseCustomFightStyles()
         {
             foreach (var era in ContentDb.Eras)
             {
                 var def = ContentDb.Bosses.Get(era.BossId);
-                bool special = era.Index == 4 || era.Index == 5;
+                bool special = era.Index == 0 || era.Index == 4 || era.Index == 5;
                 Assert.AreEqual(special, def.Stage != null, era.Id);
                 if (def.Stage != null) Assert.IsNotNull(def.Stage(), era.Id);
             }

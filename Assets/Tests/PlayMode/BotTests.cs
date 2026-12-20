@@ -40,13 +40,13 @@ namespace SkyAges.Tests
             if (untilBossDown) { Assert.IsTrue(boss, "boss never appeared in era " + era); Assert.IsTrue(cleared, "bot never beat the era " + era + " boss. " + (Run.Boss != null ? "boss hp " + Run.Boss.Get<Health>().Hp + "/" + Run.Boss.Get<Health>().Max + " targetable " + Run.Boss.Get<Health>().Targetable + " pos " + Run.Boss.Pos : "no boss") + " playerAlive " + Run.PlayerAlive + " state " + flow.State + " restarts " + restarts); }
         }
 
-        [UnityTest] public IEnumerator Era0_Dawn() { yield return Play(0, 2, 15f, false); yield return Play(0, 5, 150f, true); }
-        [UnityTest] public IEnumerator Era1_Wings() { yield return Play(1, 2, 15f, false); yield return Play(1, 5, 150f, true); }
-        [UnityTest] public IEnumerator Era2_Pioneers() { yield return Play(2, 2, 15f, false); yield return Play(2, 5, 150f, true); }
-        [UnityTest] public IEnumerator Era3_Warbirds() { yield return Play(3, 2, 15f, false); yield return Play(3, 5, 150f, true); }
-        [UnityTest] public IEnumerator Era4_Jets() { yield return Play(4, 2, 15f, false); yield return Play(4, 5, 150f, true); }
-        [UnityTest] public IEnumerator Era5_Space() { yield return Play(5, 2, 15f, false); yield return Play(5, 5, 150f, true); }
-        [UnityTest] public IEnumerator Era6_Stars() { yield return Play(6, 2, 15f, false); yield return Play(6, 5, 180f, true); }
+        [UnityTest] public IEnumerator Era0_Dawn() { yield return Play(0, 2, 15f, false); yield return Play(0, 3, 150f, true); }
+        [UnityTest] public IEnumerator Era1_Wings() { yield return Play(1, 2, 15f, false); yield return Play(1, 3, 150f, true); }
+        [UnityTest] public IEnumerator Era2_Pioneers() { yield return Play(2, 2, 15f, false); yield return Play(2, 3, 150f, true); }
+        [UnityTest] public IEnumerator Era3_Warbirds() { yield return Play(3, 2, 15f, false); yield return Play(3, 3, 150f, true); }
+        [UnityTest] public IEnumerator Era4_Jets() { yield return Play(4, 2, 15f, false); yield return Play(4, 3, 150f, true); }
+        [UnityTest] public IEnumerator Era5_Space() { yield return Play(5, 2, 15f, false); yield return Play(5, 3, 150f, true); }
+        [UnityTest] public IEnumerator Era6_Stars() { yield return Play(6, 2, 15f, false); yield return Play(6, 3, 180f, true); }
 
         [UnityTest] public IEnumerator RepeatedRestarts_DoNotLeak()
         {

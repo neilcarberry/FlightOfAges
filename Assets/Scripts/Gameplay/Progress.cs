@@ -58,8 +58,28 @@ namespace SkyAges.Gameplay
             shards = Store.GetInt(KeyShards, 0);
         }
 
-        public static int Unlocked { get { return Store.GetInt(KeyUnlocked, 0); } set { if (value > Unlocked) Store.SetInt(KeyUnlocked, value); } }
-        public static void UnlockAll() { Store.SetInt(KeyUnlocked, ContentDb.TotalLevels); }
+        public static int Unlocked { get { Migrate(); return Store.GetInt(KeyUnlocked, 0); } set { if (value > Unlocked) Store.SetInt(KeyUnlocked, value); } }
+
+        const string KeyLayout = "SkyAges.levelsPerEra";
+        /// <summary>
+        /// Saves count unlocked levels as one running number, so it depends on how many levels each era has. Saves from before
+        /// eras were cut from 6 levels to the current count are converted: a cleared boss stays cleared, and normal levels
+        /// reached carry over as far as the shorter era allows.
+        /// </summary>
+        static void Migrate()
+        {
+            int per = ContentDb.Eras.Count > 0 ? ContentDb.Eras[0].Levels : 0; if (per <= 0) return;
+            int was = Store.GetInt(KeyLayout, 6); if (was == per) return;
+            int u = Store.GetInt(KeyUnlocked, 0);
+            if (u > 0)
+            {
+                int era = u / was, lvl = u % was;
+                int converted = Mathf.Min(era * per + Mathf.Min(lvl, per - 1), ContentDb.TotalLevels);
+                Store.SetInt(KeyUnlocked, converted);
+            }
+            Store.SetInt(KeyLayout, per); Store.Flush();
+        }
+        public static void UnlockAll() { Migrate(); Store.SetInt(KeyUnlocked, ContentDb.TotalLevels); }
 
         public static int Shards { get { Load(); return shards; } set { Load(); shards = Mathf.Max(0, value); } }
         public static int Level(UpgradeDef d) { Load(); int v; return levels.TryGetValue(d.Id, out v) ? v : 0; }
@@ -85,7 +105,7 @@ namespace SkyAges.Gameplay
 
         public static void ResetAll()
         {
-            Store.Delete(KeyUnlocked); Store.Delete(KeyUpgrades); Store.Delete("SkyAges.up"); Store.Delete(KeyShards);
+            Store.Delete(KeyUnlocked); Store.Delete(KeyUpgrades); Store.SetInt(KeyLayout, ContentDb.Eras.Count > 0 ? ContentDb.Eras[0].Levels : 6); Store.Delete("SkyAges.up"); Store.Delete(KeyShards);
             loaded = false; Load();
         }
     }

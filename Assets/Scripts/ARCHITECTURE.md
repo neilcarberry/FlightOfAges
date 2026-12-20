@@ -2,7 +2,7 @@
 
 Five assemblies, each only able to see the ones above it:
 
-    Core      -> Entity, EntityComponent, World, EventBus, Services, GameTime, Registry   (no game knowledge)
+    Core      -> Entity, EntityComponent, EntityView, World, EventBus, Services, GameTime, Registry   (no game knowledge)
     Gameplay  -> components, factories, systems, definitions, GameFlow                    (uses Core)
     Content   -> eras, enemies, bosses, upgrades, models as IContentModule classes        (uses Core, Gameplay)
     UI        -> IScreen classes drawn by UiRoot (IMGUI)                                  (uses Core, Gameplay)
@@ -10,7 +10,12 @@ Five assemblies, each only able to see the ones above it:
 
 ## How things work
 - An **Entity** is a handle (Pos, Vel, Radius, Team, Visual). All behaviour is **EntityComponents** ticked by the **World**
-  in a fixed order. Components never use Update(); pausing is central (GameTime).
+  in a fixed order. Pausing is central (GameTime).
+- Entity, EntityComponent and World are **plain C# classes, not MonoBehaviours**. Each entity's Unity side is its
+  **EntityView**: a root GameObject that follows `Pos`, with the model (`Visual`) as a child. It also hosts coroutines
+  (`StartCoroutine` on a component, used by bosses). A small `WorldDriver` MonoBehaviour calls `World.Step` each frame.
+  Make components with `e.Add<T>()` (or `new T()` in a unit test), switch them off with `Enabled = false`, and tear
+  the world down with `World.Shutdown()`.
 - Components talk through the **EventBus** (EntityKilled, PlayerDied, LevelCleared...) and **Services** (IInputSource, ISaveStore).
 - Content is **data + recipes**, auto-discovered: any class implementing `IContentModule` is registered at startup.
 
@@ -60,4 +65,4 @@ A stage implements `Fight` (the whole fight as a coroutine), `Tick` (idle behavi
 
 **Depth.** Only the trench uses it: `Entity.Depth` is distance down the view axis (0 = your plane). Collisions require matching depth (`Overlap.Test`); fast shots use a swept test so they never tunnel (`Overlap.DepthHit`). Everything else has depth 0, so nothing else is affected. `Projectile.Spawn3` makes a shot that flies along the depth axis.
 
-New attack patterns for these fights live in `Boss/StagePatterns.cs` (`IPursuitPattern` marks attacks used while the boss is behind you). Debug flags `-bot`, `-god`, `-timescale N` let you watch any boss fight hands-off, e.g. `SkyAges.exe -era 4 -level 5 -bot -god -timescale 3 -shot trench.png -shotdelay 25`.
+New attack patterns for these fights live in `Boss/StagePatterns.cs` (`IPursuitPattern` marks attacks used while the boss is behind you). Debug flags `-bot`, `-god`, `-timescale N` let you watch any boss fight hands-off, e.g. `SkyAges.exe -era 4 -level 3 -bot -god -timescale 3 -shot trench.png -shotdelay 25`.

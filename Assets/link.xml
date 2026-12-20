@@ -1,0 +1,10 @@
+<!-- Keeps the collider classes that GameObject.CreatePrimitive adds, which code stripping would otherwise remove from
+     web and mobile builds (the game makes primitives once, to borrow their meshes). -->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.BoxCollider" preserve="all"/>
+    <type fullname="UnityEngine.SphereCollider" preserve="all"/>
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all"/>
+    <type fullname="UnityEngine.MeshCollider" preserve="all"/>
+  </assembly>
+</linker>

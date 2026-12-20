@@ -95,6 +95,25 @@ namespace SkyAges.Tests
             Assert.AreEqual(42, Progress.Shards);
         }
 
+        // Saves from when eras had 6 levels count unlocked levels in sixes: they are converted once to the 4-level layout.
+        [Test] public void SixLevelSave_IsConvertedToFourLevelEras()
+        {
+            store.SetInt("SkyAges.unlocked", 6 * 2 + 3);                         // era 3, level 4 reached
+            Assert.AreEqual(4 * 2 + 3, Progress.Unlocked, "same era, as far in as the shorter era allows");
+            Assert.AreEqual(4 * 2 + 3, Progress.Unlocked, "converted only once");
+        }
+
+        [Test] public void SixLevelSave_WithTheBossBeaten_OpensTheNextEra()
+        {
+            store.SetInt("SkyAges.unlocked", 6 * 3);                             // era 4 opened by beating era 3's boss
+            Assert.AreEqual(4 * 3, Progress.Unlocked); Assert.AreEqual(3, ContentDb.EraOfGlobal(Progress.Unlocked));
+        }
+
+        [Test] public void NewSave_IsNotConverted()
+        {
+            Assert.AreEqual(0, Progress.Unlocked); Progress.Unlocked = 5; Assert.AreEqual(5, Progress.Unlocked);
+        }
+
         [Test] public void CorruptSaveString_DoesNotThrow()
         {
             store.SetString("SkyAges.up2", "garbage,g_Power:x,:,,g_Hull:2"); Progress.Reload();

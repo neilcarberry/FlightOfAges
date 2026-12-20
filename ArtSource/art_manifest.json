@@ -134,6 +134,71 @@
       "prompt": "glossy dark purple insect chitin shell plates with faint orange bioluminescent veins, edge to edge, low contrast",
       "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
       "mirror": true
+    },
+    {
+      "id": "e0_pelt",
+      "prompt": "macro photo-like painting of golden yellow cat fur covered in dark brown leopard rosettes, soft furry strokes everywhere, organic, continuous",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, edge to edge, no lighting, no shadows, no objects, no characters, no faces, no grid, no tiles, no seams, no borders, ",
+      "seed": 44
+    },
+    {
+      "id": "e0_hair",
+      "prompt": "thick wild shaggy dark brown hair, long flowing wavy hair strands in parallel locks, subtle warm highlights, hand painted",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, "
+    },
+    {
+      "id": "e0_quill",
+      "prompt": "dense fine parallel diagonal feather barbs, soft cream white feather texture with faint warm russet banding stripes, silky",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, edge to edge, no lighting, no shadows, no objects, no characters, no faces, no grid, no tiles, no seams, no borders, ",
+      "mirror": false,
+      "seed": 13
+    },
+    {
+      "id": "e0_leather",
+      "prompt": "rough stitched rawhide leather, worn brown suede with scratches and faint creases, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, no lighting, no shadows, no objects, no characters, no grid, no tiles, no borders, ",
+      "mirror": true
+    },
+    {
+      "id": "e0_ptero",
+      "prompt": "fine pebbly reptile skin, tiny rounded bumps, pale warm grey and beige, very low contrast, subtle mottling",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, edge to edge, no lighting, no shadows, no objects, no characters, no faces, no grid, no tiles, no seams, no borders, ",
+      "seed": 12
+    },
+    {
+      "id": "e0_wing",
+      "prompt": "macro close-up of smooth pale beige leathery skin surface filling the whole frame, faint thin darker veins branching across it, soft subtle wrinkles, very low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, edge to edge, no lighting, no shadows, no objects, no characters, no faces, no grid, no tiles, no seams, no borders, ",
+      "seed": 27,
+      "mirror": true
+    },
+    {
+      "id": "e0_plume",
+      "prompt": "soft layered small brown eagle body feathers, overlapping rounded feather tips with faint lighter edges, warm brown, low contrast",
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, edge to edge, no lighting, no shadows, no objects, no characters, no faces, no grid, no tiles, no seams, no borders, ",
+      "seed": 17
+    },
+    {
+      "id": "e0_tbbody",
+      "seed": 31,
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, edge to edge, no lighting, no shadows, no objects, no characters, no faces, no grid, no borders, ",
+      "prompt": "dense small overlapping rounded contour feathers arranged like fish scales, deep indigo and dark navy blue, each little feather edged with a thin glossy teal and silver sheen, fine barb lines, rich colour, low contrast"
+    },
+    {
+      "id": "e0_tbfeather",
+      "seed": 9,
+      "style": "flat hand-painted stylised game art, no lighting, no shadows, no background, ",
+      "prompt": "one single long bird feather seen flat, perfectly vertical, its white shaft running straight down the exact centre from top to bottom, the vane fills the entire width of the image edge to edge, fine parallel barbs angled upward from the shaft, white and pale silver grey with soft grey bands, a dark charcoal band at the top tip",
+      "crop": [
+        128,
+        622
+      ]
+    },
+    {
+      "id": "e0_stone",
+      "seed": 5,
+      "style": "flat hand-painted stylised game art, extreme close-up of a single continuous surface, edge to edge, no lighting, no shadows, no objects, no characters, no faces, no grid, no tiles, no seams, no borders, ",
+      "prompt": "rough natural rock surface, speckled pale grey granite with small darker and lighter flecks, faint hairline cracks and tiny pits, low contrast"
     }
   ]
 }

@@ -56,10 +56,13 @@ namespace SkyAges.Gameplay
     {
         public static EraDef Era;
         public static int LevelIndex;
-        public static Entity Player, Boss;
+        static Entity player, boss;
+        /// <summary>The player and the boss: null when there is none, or once it has despawned.</summary>
+        public static Entity Player { get { return player != null && player.Alive ? player : null; } set { player = value; } }
+        public static Entity Boss { get { return boss != null && boss.Alive ? boss : null; } set { boss = value; } }
         public static int Score, LevelShards, LevelBonus;
         public static bool IsBossLevel { get { return Era != null && LevelIndex == Era.Levels - 1; } }
-        public static bool PlayerAlive { get { var h = Player != null && Player.Alive ? Player.Get<Health>() : null; return h != null && h.Alive; } }
+        public static bool PlayerAlive { get { var h = Player != null ? Player.Get<Health>() : null; return h != null && h.Alive; } }
         public static PlayerStats Stats { get { return Player != null ? Player.Get<PlayerStats>() : null; } }
 
         public static void BeginLevel(EraDef era, int level)

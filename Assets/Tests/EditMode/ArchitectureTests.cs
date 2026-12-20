@@ -29,6 +29,13 @@ namespace SkyAges.Tests
                         Assert.IsNull(t.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly), t.Name + "." + name + " bypasses the World tick");
         }
 
+        [Test] public void Entities_AndComponents_ArePlainCSharp_NotUnityObjects()
+        {
+            Assert.IsFalse(typeof(UnityEngine.Object).IsAssignableFrom(typeof(Entity)), "Entity");
+            Assert.IsFalse(typeof(UnityEngine.Object).IsAssignableFrom(typeof(World)), "World");
+            Assert.IsFalse(typeof(UnityEngine.Object).IsAssignableFrom(typeof(EntityComponent)), "EntityComponent");
+        }
+
         [Test] public void Components_AreAllInTheGameplayOrCoreAssemblies()
         {
             foreach (var asm in new[] { UI, Content, Game })
