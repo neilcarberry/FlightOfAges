@@ -8,9 +8,17 @@
 /[Uu]ser[Ss]ettings/
 /[Mm]emoryCaptures/
 /[Rr]ecordings/
+/[Ee]xported[Oo]bj/
+/.utmp/
 
 # Asset meta data should be committed; these generated folders should not
 /[Aa]ssets/Plugins/Editor/JetBrains*
+/[Aa]ssets/AssetStoreTools*
+# made by the Test Framework while tests run
+/[Aa]ssets/InitTestScene*.unity*
+
+# Packages: commit manifest.json and packages-lock.json (they pin every version).
+# The downloaded/built-in packages themselves live in Library/PackageCache, ignored above.
 
 # IDE / editor files
 .vs/
@@ -27,7 +35,9 @@
 *.booproj
 *.svd
 *.pdb
+*.pdb.meta
 *.mdb
+*.mdb.meta
 *.opendb
 *.VC.db
 .vsconfig.user
