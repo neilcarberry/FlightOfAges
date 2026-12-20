@@ -26,7 +26,7 @@ namespace SkyAges.Core
         public string Kind = "";
         /// <summary>The Unity side of this entity: its root GameObject.</summary>
         public EntityView View { get; private set; }
-        /// <summary>The model, a child of <see cref="View"/>'s root.</summary>
+        /// <summary>The model, a child of <see cref="View"/>'s root. Null once despawned (the model may already belong to another entity).</summary>
         public Transform Visual { get; private set; }
         public bool Alive { get; private set; }
         /// <summary>Disabled entities are not ticked and are hidden (e.g. the player after dying).</summary>
@@ -83,11 +83,13 @@ namespace SkyAges.Core
             return null;
         }
 
-        public List<T> GetAll<T>() where T : class
+        public List<T> GetAll<T>() where T : class { var r = new List<T>(); GetAll(r); return r; }
+
+        /// <summary>Every component of this type, into `results` (cleared first). No allocation: for code that runs every frame.</summary>
+        public void GetAll<T>(List<T> results) where T : class
         {
-            var r = new List<T>();
-            for (int i = 0; i < Components.Count; i++) { var t = Components[i] as T; if (t != null) r.Add(t); }
-            return r;
+            results.Clear();
+            for (int i = 0; i < Components.Count; i++) { var t = Components[i] as T; if (t != null) results.Add(t); }
         }
 
         public void Despawn()
@@ -97,6 +99,7 @@ namespace SkyAges.Core
             for (int i = 0; i < Components.Count; i++) Components[i].OnDespawn();
             World.Instance.Unregister(this);
             View.Release();
+            Visual = null;
         }
 
         public override string ToString() { return Kind + (Alive ? "" : " (despawned)"); }

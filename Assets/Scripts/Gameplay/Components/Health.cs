@@ -68,13 +68,16 @@ namespace SkyAges.Gameplay
         static readonly List<Entity>[] lists = { new List<Entity>(), new List<Entity>(), new List<Entity>() };
         static readonly Predicate<Entity> gone = e => !e.Alive;
 
-        internal static void Add(Entity e) { Sync(); lists[(int)e.Team].Add(e); }
+        internal static void Add(Entity e) { Sync(); Compact(); lists[(int)e.Team].Add(e); }
 
-        public static List<Entity> Of(Team t)
+        public static List<Entity> Of(Team t) { Sync(); Compact(); return lists[(int)t]; }
+
+        // At most once per frame, and always before anyone iterates this frame (they all start from Of), so a loop is never compacted under it.
+        static void Compact()
         {
-            Sync();
-            if (owner != null && compactedAt != owner.Frame) { compactedAt = owner.Frame; for (int i = 0; i < lists.Length; i++) lists[i].RemoveAll(gone); }
-            return lists[(int)t];
+            if (owner == null || compactedAt == owner.Frame) return;
+            compactedAt = owner.Frame;
+            for (int i = 0; i < lists.Length; i++) lists[i].RemoveAll(gone);
         }
 
         static void Sync()

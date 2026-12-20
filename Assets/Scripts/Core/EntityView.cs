@@ -56,6 +56,7 @@ namespace SkyAges.Core
         /// </summary>
         public Coroutine StartCoroutine(IEnumerator routine)
         {
+            if (go == null) return null;            // despawned: never start work on a root that may have a new owner
             if (host == null) { host = go.AddComponent<EntityHost>(); host.Entity = entity; }
             return host.StartCoroutine(routine);
         }

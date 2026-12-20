@@ -22,7 +22,8 @@ Five assemblies, each only able to see the ones above it:
     `View.Root` is null, so stale references cannot move or hide the root's next owner.
   - `ModelPool.Get(key, build)` reuses models: enemies (keyed by era, type, tint and texture era), plain shot pellets,
     pickups and HP bars. A pooled model is reset to its as-built pose (every part's transform, active state, material),
-    is only reused if it still has the same parts, and is only pooled if all its scripts are `IPoolSafe` (`FlapStyle`).
+    is only reused if it still has the same parts, and is only pooled if it holds nothing but meshes and `IPoolSafe`
+    scripts (`FlapStyle`): a trail, line, light or particle system keeps it out. A despawned entity's `Visual` is null.
     **If you give a model a script with state, or build it from anything not in its key, it must not share a key.**
   - `Fx.Burst` debris is not made of entities: one `DebrisField` system moves pooled cubes; it empties on `World.Clear`.
   - `Targets.Of(team)` lists only the entities with `Health`, so shots never scan the bullets.

@@ -8,6 +8,7 @@ namespace SkyAges.UI
     /// <summary>In-level heads-up display. Abilities list themselves by implementing IHudItem - no code here per ability.</summary>
     public class HudScreen : IScreen
     {
+        readonly System.Collections.Generic.List<IHudItem> hudItems = new System.Collections.Generic.List<IHudItem>();   // reused: Draw runs several times a frame
         public bool Visible(GameFlow f) { return f.State != GameState.Menu && f.State != GameState.Hub && Run.Era != null; }
 
         public void Draw(GameFlow f, float W, float H)
@@ -23,7 +24,8 @@ namespace SkyAges.UI
                 var hp = p.Get<Health>();
                 for (int i = 0; i < hp.Max; i++) Fill(new Rect(20 + i * 34, 44, 28, 20), i < hp.Hp ? new Color(0.95f, 0.3f, 0.3f) : new Color(0, 0, 0, 0.5f));
                 float ay = 72;
-                foreach (var item in p.GetAll<IHudItem>())
+                p.GetAll(hudItems);
+                foreach (var item in hudItems)
                 {
                     Shadowed(new Rect(20, ay, 400, 22), item.HudLabel, Tiny, item.HudReady ? item.HudColor : Color.gray);
                     if (item.HudFill >= 0) Bar(new Rect(160, ay + 3, 100, 14), item.HudFill, item.HudColor);

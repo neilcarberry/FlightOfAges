@@ -4,7 +4,8 @@ using UnityEngine;
 
 namespace SkyAges.Core
 {
-    /// <summary>Put this on a MonoBehaviour that holds only build-time settings (no state that changes in play), so models carrying it can be pooled.</summary>
+    /// <summary>Put this on a MonoBehaviour that holds only build-time settings (no state that changes in play), so models carrying it can be pooled.
+    /// Built-in components other than meshes (trails, lines, lights, particles) always keep a model out of the pool.</summary>
     public interface IPoolSafe { }
 
     /// <summary>
@@ -52,6 +53,7 @@ namespace SkyAges.Core
         public static bool Release(Transform t)
         {
             if (t == null || !Ready()) return false;
+            if (t.parent == shelf) return true;            // already handed back: never shelve it twice
             var m = t.GetComponent<PooledModel>();
             if (m == null || !m.Intact()) return false;
             t.gameObject.SetActive(false);
@@ -81,9 +83,18 @@ namespace SkyAges.Core
         Transform[] parts; Vector3[] pos, scale; Quaternion[] rot; bool[] active;
         Renderer[] rends; Material[] mats; bool[] rendOn;
 
+        /// <summary>
+        /// Only plain meshes and IPoolSafe scripts can be reset by <see cref="Restore"/>. Anything else may carry state
+        /// that survives reuse (a trail's old points, a light's flash, a particle system's live particles), so refuse it.
+        /// </summary>
         internal static bool CanPool(Transform t)
         {
-            foreach (var b in t.GetComponentsInChildren<MonoBehaviour>(true)) if (!(b is IPoolSafe)) return false;
+            foreach (var c in t.GetComponentsInChildren<Component>(true))
+            {
+                if (c is Transform || c is MeshFilter || c is IPoolSafe) continue;
+                if (c is MeshRenderer && c.GetType() == typeof(MeshRenderer)) continue;
+                return false;
+            }
             return true;
         }
 

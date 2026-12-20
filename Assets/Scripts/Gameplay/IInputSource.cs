@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SkyAges.Gameplay
 {
@@ -16,17 +17,58 @@ namespace SkyAges.Gameplay
         void Update(float dt);         // bots advance their own state here
     }
 
+    /// <summary>
+    /// The real player: keyboard, mouse and gamepad, read through Unity's Input System. Same bindings the old Input Manager
+    /// gave: WASD/arrows or stick/d-pad to move, Space or gamepad north to jump, J/Z/X/Left Ctrl, left mouse or gamepad
+    /// south to fire, Shift/K dash, E/L or right mouse bomb, C/Left Ctrl bank.
+    /// </summary>
     public class KeyboardInput : IInputSource
     {
-        public Vector2 Move { get { return new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical")); } }
-        public bool UpHeld { get { return Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow) || Input.GetAxisRaw("Vertical") > 0.3f; } }
-        public bool FlapPressed { get { return Input.GetButtonDown("Jump") || Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.UpArrow); } }
-        public bool JumpHeld { get { return Input.GetButton("Jump"); } }
-        public bool FireHeld { get { return Input.GetButton("Fire1") || Input.GetKey(KeyCode.J) || Input.GetKey(KeyCode.Z) || Input.GetKey(KeyCode.X); } }
-        public bool DashPressed { get { return Input.GetKeyDown(KeyCode.LeftShift) || Input.GetKeyDown(KeyCode.K); } }
-        public bool BombPressed { get { return Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.L) || Input.GetMouseButtonDown(1); } }
-        public bool BankPressed { get { return Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.LeftControl); } }
+        public Vector2 Move
+        {
+            get
+            {
+                var v = new Vector2(Controls.Axis(Key.A, Key.LeftArrow, Key.D, Key.RightArrow), Controls.Axis(Key.S, Key.DownArrow, Key.W, Key.UpArrow));
+                var g = Gamepad.current;
+                if (g != null)
+                {
+                    var stick = g.leftStick.ReadValue() + g.dpad.ReadValue();
+                    if (Mathf.Abs(stick.x) > Mathf.Abs(v.x)) v.x = stick.x;
+                    if (Mathf.Abs(stick.y) > Mathf.Abs(v.y)) v.y = stick.y;
+                }
+                return new Vector2(Mathf.Clamp(v.x, -1f, 1f), Mathf.Clamp(v.y, -1f, 1f));
+            }
+        }
+        public bool UpHeld { get { return Controls.Held(Key.W) || Controls.Held(Key.UpArrow) || Move.y > 0.3f; } }
+        public bool FlapPressed { get { return Controls.Pressed(Key.Space) || Controls.Pressed(Key.W) || Controls.Pressed(Key.UpArrow) || Controls.PadPressed(PadButton.North); } }
+        public bool JumpHeld { get { return Controls.Held(Key.Space) || Controls.PadHeld(PadButton.North); } }
+        public bool FireHeld
+        {
+            get
+            {
+                var m = Mouse.current;
+                return Controls.Held(Key.J) || Controls.Held(Key.Z) || Controls.Held(Key.X) || Controls.Held(Key.LeftCtrl)
+                    || (m != null && m.leftButton.isPressed) || Controls.PadHeld(PadButton.South);
+            }
+        }
+        public bool DashPressed { get { return Controls.Pressed(Key.LeftShift) || Controls.Pressed(Key.K); } }
+        public bool BombPressed { get { var m = Mouse.current; return Controls.Pressed(Key.E) || Controls.Pressed(Key.L) || (m != null && m.rightButton.wasPressedThisFrame); } }
+        public bool BankPressed { get { return Controls.Pressed(Key.C) || Controls.Pressed(Key.LeftCtrl); } }
         public void Update(float dt) { }
+    }
+
+    public enum PadButton { South, North }
+
+    /// <summary>Null-safe reads from the Input System (a device may be missing, e.g. no gamepad, or none at all in batch mode).</summary>
+    public static class Controls
+    {
+        public static bool Pressed(Key k) { var kb = Keyboard.current; return kb != null && kb[k].wasPressedThisFrame; }
+        public static bool Held(Key k) { var kb = Keyboard.current; return kb != null && kb[k].isPressed; }
+        /// <summary>-1, 0 or 1 from two pairs of keys (like the old raw axes).</summary>
+        public static float Axis(Key neg, Key neg2, Key pos, Key pos2) { return ((Held(pos) || Held(pos2)) ? 1f : 0f) - ((Held(neg) || Held(neg2)) ? 1f : 0f); }
+        public static bool PadPressed(PadButton b) { var g = Gamepad.current; return g != null && Button(g, b).wasPressedThisFrame; }
+        public static bool PadHeld(PadButton b) { var g = Gamepad.current; return g != null && Button(g, b).isPressed; }
+        static UnityEngine.InputSystem.Controls.ButtonControl Button(Gamepad g, PadButton b) { return b == PadButton.South ? g.buttonSouth : g.buttonNorth; }
     }
 
     /// <summary>Plays the game by itself: used by the -smoke self-test to exercise every era without a human.</summary>

@@ -6,8 +6,8 @@ namespace SkyAges.Core
     /// <summary>
     /// Owns every entity and system and ticks them in a fixed order each frame:
     ///   1. every entity's components (in the order they were added)   2. every system   3. sync transforms.
-    /// Removal is deferred to the end of the frame, so loops over team lists are safe as long as they use
-    /// index loops and skip entities where Alive is false.
+    /// Removal from the entity and team lists is deferred to the end of the frame, so loops over team lists are safe as
+    /// long as they use index loops and skip entities where Alive is false. Removing a component mid-tick is safe too.
     /// </summary>
     public class World
     {
@@ -15,7 +15,8 @@ namespace SkyAges.Core
         WorldDriver driver;
 
         readonly List<Entity> all = new List<Entity>();
-        readonly List<Entity> snapshot = new List<Entity>();
+        readonly List<Entity> snapshot = new List<Entity>();        // what Step ticks this frame
+        readonly List<Entity> clearing = new List<Entity>();        // Clear's own copy, so a Clear during a Step never rewrites Step's list
         readonly List<Entity> dead = new List<Entity>();
         readonly List<Entity>[] teams = { new List<Entity>(), new List<Entity>(), new List<Entity>() };
         readonly List<ISystem> systems = new List<ISystem>();
@@ -56,11 +57,12 @@ namespace SkyAges.Core
         internal void Unregister(Entity e) { dead.Add(e); }
         static readonly System.Predicate<Entity> IsDead = e => !e.Alive;
 
-        /// <summary>Despawn everything (optionally keeping entities the predicate accepts).</summary>
+        /// <summary>Despawn every entity (systems stay).</summary>
         public void Clear()
         {
-            snapshot.Clear(); snapshot.AddRange(all);
-            foreach (var e in snapshot) if (e.Alive) e.Despawn();
+            clearing.Clear(); clearing.AddRange(all);
+            foreach (var e in clearing) if (e.Alive) e.Despawn();
+            clearing.Clear();
             Flush();
             if (Cleared != null) Cleared();
         }
@@ -96,6 +98,8 @@ namespace SkyAges.Core
                     if (d <= 0f) continue;
                     if (!comp.Started) { comp.Started = true; comp.OnStart(); }
                     comp.Tick(d);
+                    // a component removed during that tick (this one or an earlier one) shifts the list: find our place again
+                    if (c >= comps.Count || comps[c] != comp) { int at = comps.IndexOf(comp); c = at >= 0 ? at : c - 1; }
                 }
             }
             for (int i = 0; i < systems.Count; i++)

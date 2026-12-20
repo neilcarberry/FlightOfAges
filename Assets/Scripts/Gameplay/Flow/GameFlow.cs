@@ -1,5 +1,6 @@
 using SkyAges.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace SkyAges.Gameplay
 {
@@ -125,7 +126,7 @@ namespace SkyAges.Gameplay
             shake = Mathf.MoveTowards(shake, 0, Time.deltaTime * 1.5f);
             view.Cam.transform.position = new Vector3(Random.Range(-1f, 1f), Random.Range(-1f, 1f), 0) * shake * 0.4f + new Vector3(0, 0, -Arena.CamDist);
 
-            bool pause = Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P);
+            bool pause = Controls.Pressed(Key.Escape) || Controls.Pressed(Key.P);
             switch (State)
             {
                 case GameState.Playing:
@@ -134,24 +135,24 @@ namespace SkyAges.Gameplay
                     break;
                 case GameState.Paused:
                     if (pause) SetState(GameState.Playing);
-                    if (Input.GetKeyDown(KeyCode.Q)) ShowMenu();
+                    if (Controls.Pressed(Key.Q)) ShowMenu();
                     break;
                 case GameState.LevelComplete:
                 case GameState.EraComplete:
-                    if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space)) OpenHubAfterLevel();
-                    if (Input.GetKeyDown(KeyCode.Escape)) ShowMenu();
+                    if (Controls.Pressed(Key.Enter) || Controls.Pressed(Key.Space)) OpenHubAfterLevel();
+                    if (Controls.Pressed(Key.Escape)) ShowMenu();
                     break;
                 case GameState.Dead:
-                    if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.R)) StartLevel(Run.Era.Index, Run.LevelIndex);
-                    if (Input.GetKeyDown(KeyCode.U)) EnterHub(Run.Era.Index, Run.LevelIndex);
-                    if (Input.GetKeyDown(KeyCode.Escape)) ShowMenu();
+                    if (Controls.Pressed(Key.Enter) || Controls.Pressed(Key.R)) StartLevel(Run.Era.Index, Run.LevelIndex);
+                    if (Controls.Pressed(Key.U)) EnterHub(Run.Era.Index, Run.LevelIndex);
+                    if (Controls.Pressed(Key.Escape)) ShowMenu();
                     break;
                 case GameState.Hub:
-                    if (Input.GetKeyDown(KeyCode.Return)) HubContinue();
+                    if (Controls.Pressed(Key.Enter)) HubContinue();
                     break;
                 case GameState.Victory:
-                    if (Input.GetKeyDown(KeyCode.Return)) EnterHub(-1, 0);
-                    if (Input.GetKeyDown(KeyCode.Escape)) ShowMenu();
+                    if (Controls.Pressed(Key.Enter)) EnterHub(-1, 0);
+                    if (Controls.Pressed(Key.Escape)) ShowMenu();
                     break;
             }
         }

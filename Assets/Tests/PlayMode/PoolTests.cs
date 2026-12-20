@@ -71,6 +71,58 @@ namespace SkyAges.Tests
             CollectionAssert.IsEmpty(Targets.Of(Team.Enemy));
         }
 
+        [Test] public void DespawnedEntity_LetsGoOfItsModel()
+        {
+            var a = Sim.Enemy("straight", Vector2.zero); var model = a.Visual; a.Despawn();
+            Assert.IsNull(a.Visual, "a stale reference can no longer animate the model's next owner");
+            Assert.AreSame(model, Sim.Enemy("straight", Vector2.zero).Visual);
+        }
+
+        [Test] public void DespawnedComponent_CannotStartACoroutineOnTheNextOwner()
+        {
+            var a = Entity.Create("a", Team.Neutral, Vector2.zero); var c = a.Add<Counter>(); a.Despawn();
+            var b = Entity.Create("b", Team.Neutral, Vector2.zero);
+            Assert.IsNull(c.StartCoroutine(Forever()));
+            Assert.IsNull(b.View.Root.GetComponent<EntityHost>(), "nothing was started on b's root");
+        }
+        static System.Collections.IEnumerator Forever() { while (true) yield return null; }
+
+        [Test] public void ReleasingAModelTwice_NeverSharesIt()
+        {
+            System.Func<Transform> build = () => new GameObject("m").transform;
+            var m = ModelPool.Get("test|twice", build);
+            Assert.IsTrue(ModelPool.Release(m)); Assert.IsTrue(ModelPool.Release(m));
+            Assert.AreNotSame(ModelPool.Get("test|twice", build), ModelPool.Get("test|twice", build));
+        }
+
+        [Test] public void ModelsWithStatefulParts_AreNotPooled()
+        {
+            var m = ModelPool.Get("test|trail", () => { var t = new GameObject("m").transform; t.gameObject.AddComponent<TrailRenderer>(); return t; });
+            Assert.IsFalse(ModelPool.Release(m), "a trail keeps its old points, so the model is destroyed instead");
+            Object.Destroy(m.gameObject);
+        }
+
+        [Test] public void RemovingAComponentMidTick_DoesNotSkipTheNextOne()
+        {
+            var e = Entity.Create("e", Team.Neutral, Vector2.zero);
+            e.Add<RemovesItself>(); var after = e.Add<Counter>();
+            Sim.Frame();
+            Assert.AreEqual(1, after.Ticks);
+            Assert.IsNull(e.Get<RemovesItself>());
+        }
+
+        [Test] public void ClearingTheWorldMidStep_IsSafe()
+        {
+            Entity.Create("a", Team.Neutral, Vector2.zero).Add<ClearsTheWorld>();
+            var b = Entity.Create("b", Team.Neutral, Vector2.zero); var counter = b.Add<Counter>();
+            Assert.DoesNotThrow(Sim.Frame);
+            Assert.AreEqual(0, World.Instance.EntityCount); Assert.AreEqual(0, counter.Ticks, "b was cleared before its turn");
+        }
+
+        class Counter : EntityComponent { public int Ticks; public override void Tick(float dt) { Ticks++; } }
+        class RemovesItself : EntityComponent { public override void Tick(float dt) { E.Remove(this); } }
+        class ClearsTheWorld : EntityComponent { public override void Tick(float dt) { World.Instance.Clear(); } }
+
         [Test] public void Debris_EmptiesWithTheWorld()
         {
             Fx.Burst(Vector2.zero, Color.white, 10);

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entity component system lesson</title>
+<meta name="claude:search" content="An interactive lesson on the entity-component design used in a Unity shoot-em-up. Build enemies from components on a workbench and watch them fly while the C# recipe updates, step through the world's frame and pause rules, fire events across an event bus, and swap input services. It also covers testing, plain C# entities, how it differs from Unity DOTS, and ends with a quiz.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1a2b);--ink:light-dark(#0f1b2a,#eaf2fc);--soft:light-dark(#4a5a6e,#a9bbd1);
+--sky:light-dark(#2a7de1,#1d5fae);--pale:light-dark(#e8f2fd,#132a44);--line:light-dark(#cfe0f5,#24405f);
+--hot:#f2545b;--ok:light-dark(#1d8a5a,#4fd49a);--card:light-dark(#ffffff,#10233a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;font-weight:600;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:20px;line-height:1.2}
+p{margin:0 0 1em;max-width:68ch}
+code{font-family:"JetBrains Mono",monospace;font-size:.92em;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--sky);color:#fff}.hero p{color:#e6f0ff}
+.alt{background:var(--pale)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:900px){.grid,.two{grid-template-columns:minmax(0,1fr)}}
+canvas{display:block;width:100%;height:320px;border-radius:14px;background:#7fb8f0}
+.panel{background:rgba(255,255,255,.12);border-radius:14px;padding:16px}
+.panel h3{margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:999px;border:2px solid rgba(255,255,255,.45);font-size:14px;cursor:pointer;color:#fff}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip:has(input:checked){background:#fff;color:#123;border-color:#fff}
+.chip:has(input:focus-visible){outline:3px solid var(--hot);outline-offset:2px}
+.chip.fixed{cursor:default;border-style:dashed;opacity:.85}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.fill{background:var(--hot);border-color:var(--hot);color:#fff}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hero button.on{background:#fff;color:#123;border-color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+pre{background:#0f1b2a;color:#e3edf9;border-radius:12px;padding:14px 16px;font:14px/1.5 "JetBrains Mono",monospace;overflow-x:auto;margin:0}
+.code{position:relative;margin:10px 0 18px}
+.code button{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;font-size:13px;color:#e3edf9;border-width:1px}
+.code .tag{font-size:13px;font-weight:600;margin-bottom:4px;color:var(--soft)}
+.hero .code .tag{color:#dbe8fb}
+.count{display:flex;flex-wrap:wrap;gap:28px;margin-top:14px}
+.count .n{font:600 40px Fredoka,sans-serif;line-height:1}
+.count .l{font-size:14px;color:#dbe8fb}
+.note{font-size:13px;color:var(--soft)}.hero .note{color:#cfe0f8}
+.scroll{display:flex;gap:18px;overflow-x:auto;padding-bottom:4px}
+.scroll a{flex:none;color:#fff;font-weight:600;text-decoration:none;border-bottom:2px solid rgba(255,255,255,.5);padding:8px 0}
+.scroll a:hover{border-color:#fff}
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+@media(max-width:700px){.pipe{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.stage{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;transition:border-color .2s,background .2s}
+.stage.on{border-color:var(--hot);background:color-mix(in srgb,var(--hot) 12%,var(--card))}
+.stage b{display:block;font-family:Fredoka,sans-serif;font-size:17px}
+.stage span{font-size:14px;color:var(--soft)}
+.ents{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.ent{background:var(--card);border-radius:12px;padding:12px;border:2px solid var(--line)}
+.ent h3{font-size:17px;margin-bottom:8px}
+.cs{display:flex;flex-wrap:wrap;gap:6px}
+.c{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--pale);border:2px solid transparent}
+.c.t{border-color:var(--ok);color:var(--ok);font-weight:600}
+.c.s{opacity:.45;text-decoration:line-through}
+.bus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px;align-items:start}
+@media(max-width:760px){.bus{grid-template-columns:minmax(0,1fr)}}
+.subs{display:grid;gap:10px}
+.sub{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px;transition:border-color .2s}
+.sub.hit{border-color:var(--hot)}
+.sub b{display:block}.sub .what{font-size:14px;color:var(--soft);min-height:1.4em}
+.sub.hit .what{color:var(--ink)}
+.cmp{width:100%;border-collapse:collapse;margin-top:12px}
+.cmp th,.cmp td{text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.cmp th{font-family:Fredoka,sans-serif;font-weight:600;font-size:17px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:16px}
+.step{background:var(--card);border-radius:14px;padding:18px}
+.step .k{font:600 14px Inter;color:var(--hot);margin-bottom:6px}
+.big{font:600 clamp(36px,6vw,56px) Fredoka,sans-serif;line-height:1}
+.quiz{display:grid;gap:18px;margin-top:16px}
+.q{background:var(--card);border-radius:14px;padding:18px;border:2px solid var(--line)}
+.q fieldset{border:0;padding:0;margin:0}.q legend{font-weight:600;margin-bottom:10px;padding:0}
+.q label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;cursor:pointer;min-height:44px}
+.q label:hover{background:var(--pale)}
+.q input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--sky)}
+.q .fb{margin-top:8px;font-size:15px;min-height:1.5em}
+.q .fb.y{color:var(--ok)}.q .fb.n{color:var(--hot)}
+.score{font:600 22px Fredoka,sans-serif;margin-top:16px}
+ul.rules{padding-left:1.2em;max-width:70ch}ul.rules li{margin-bottom:.6em}
+footer{font-size:14px;color:var(--soft)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){.stage,.sub{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero">
+ <div class="wrap">
+  <nav class="scroll" aria-label="Sections">
+   <a href="#workbench">Workbench</a><a href="#why">Why components</a><a href="#frame">The frame</a><a href="#talk">Events and services</a><a href="#tests">Testing</a><a href="#plain">Plain C#</a><a href="#dots">Not DOTS</a><a href="#quiz">Quiz</a>
+  </nav>
+  <h1 id="workbench" style="margin-top:18px">Build enemies from parts, not from class trees</h1>
+  <p>In <b>Sky Ages</b>, an entity is just a handle with a position. Everything it does comes from small components bolted onto it. Pick a movement and some extras below: the enemy flies with exactly those parts, and the recipe on the right is the C# the game's enemy catalogue would hold.</p>
+  <div class="grid">
+   <div>
+    <canvas id="cv" aria-label="Preview: enemies built from the chosen components fly in from the right while the player fires from the left."></canvas>
+    <div class="count">
+     <div><div class="n" id="nComp">9</div><div class="l">components cover every mix</div></div>
+     <div><div class="n" id="nInh">48</div><div class="l">classes inheritance would need</div></div>
+     <div><div class="n" id="nAlive">0</div><div class="l">entities flying</div></div>
+    </div>
+   </div>
+   <div class="panel">
+    <h3>Presets from the enemy catalogue</h3>
+    <div class="row" id="presets"></div>
+    <h3 style="margin-top:16px">Movement (pick one)</h3>
+    <div class="chips" id="moves"></div>
+    <h3>Extras</h3>
+    <div class="chips" id="extras"></div>
+    <h3>Every enemy also gets</h3>
+    <div class="chips" id="always"></div>
+    <div class="code"><div class="tag">The recipe (EnemyCatalogue.cs)</div><button type="button" data-copy="recipe">Copy</button><pre id="recipe"></pre></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="why">
+ <div class="wrap">
+  <h2>Why composition beats a class hierarchy</h2>
+  <div class="two">
+   <div>
+    <p>With inheritance you'd write <code>Enemy</code>, then <code>DivingEnemy</code>, then <code>DivingShootingEnemy</code>, then <code>DivingShootingSplittingEnemy</code>... Every new behaviour multiplies the classes, and a behaviour two branches both need ends up copied into each of them.</p>
+    <p>With components, each behaviour is written once, as one small class with one job. An enemy type is just a list of parts. In the workbench above, 6 movements and 3 extras give 48 different enemies from 9 components, and adding a tenth component adds to every one of them.</p>
+    <p>The same parts serve the player too. <code>Health</code>, <code>ModelRig</code> and <code>ContactDamage</code> run on enemies, bosses and the player alike, and upgrades are just components added when bought.</p>
+   </div>
+   <div>
+    <div class="code"><div class="tag">An upgrade is a component added at spawn (Mechanics.cs)</div><button type="button" data-copy="c1">Copy</button><pre id="c1">public static readonly Mechanic Shield = M("shield", 3, 280, 1.8f,
+    "Blocks one hit, then recharges",
+    (c, l) =&gt; { var a = c.Player.Add&lt;ShieldAbility&gt;(); a.Level = l; });</pre></div>
+    <div class="code"><div class="tag">Components find each other once, in OnStart</div><button type="button" data-copy="c2">Copy</button><pre id="c2">public class ShieldAbility : EntityComponent, IDamageFilter, IHudItem
+{
+    Health health;
+    public override void OnStart()
+    {
+        health = E.Get&lt;Health&gt;();
+        health.Filters.Add(this);      // now every hit asks the shield first
+    }
+    public bool Filter(ref DamageInfo d) { /* block, recharge */ }
+}</pre></div>
+    <p class="note">The HUD shows every component that implements <code>IHudItem</code>. It never needs to know which abilities exist.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="frame">
+ <div class="wrap">
+  <h2>One world ticks everything, in a fixed order</h2>
+  <p>No component has its own Unity <code>Update()</code>; an architecture test fails if one does. The <code>World</code> runs every frame in four stages, so order is predictable and pausing lives in one place.</p>
+  <div class="pipe" id="pipe">
+   <div class="stage"><b>1. Components</b><span>Every entity's components tick, in the order they were added.</span></div>
+   <div class="stage"><b>2. Systems</b><span>Rules for the whole world: the level runner, the launch intro, debris.</span></div>
+   <div class="stage"><b>3. Clean up</b><span>Entities that despawned this frame are removed in one pass.</span></div>
+   <div class="stage"><b>4. Sync</b><span>Positions are copied to the GameObjects; velocity is derived.</span></div>
+  </div>
+  <div class="row" style="margin-bottom:14px">
+   <button type="button" class="fill" id="stepBtn">Step one frame</button>
+   <button type="button" id="pauseBtn" aria-pressed="false">Gameplay paused</button>
+   <button type="button" id="freezeBtn" aria-pressed="false">Hard freeze (Esc)</button>
+  </div>
+  <p id="frameMsg">Step a frame to watch what ticks.</p>
+  <div class="ents" id="ents"></div>
+  <p class="note" style="margin-top:12px">Components never check whether the game is paused. The world simply hands them a delta of zero; only cosmetic parts marked <code>RunsWhilePaused</code> get a delta while menus are up.</p>
+ </div>
+</section>
+
+<section class="band" id="talk">
+ <div class="wrap">
+  <h2>Parts talk through events and services, not through each other</h2>
+  <div class="bus">
+   <div>
+    <p>When <code>Health</code> reaches zero it doesn't call the score code, the level code or the UI. It publishes an <code>EntityKilled</code> event on the <code>EventBus</code>, and whoever cares subscribes. Fire an event to see who hears it.</p>
+    <div class="row" id="evBtns"></div>
+    <h3 style="margin-top:24px">Services: swap a part of the game without touching it</h3>
+    <p><code>FlightMotor</code>, <code>PlayerWeapon</code> and <code>DashAbility</code> all ask <code>Services.Get&lt;IInputSource&gt;()</code>. Which one is registered decides who is flying.</p>
+    <div class="row" id="inBtns"></div>
+    <p id="inMsg" style="margin-top:12px"></p>
+   </div>
+   <div class="subs" id="subs"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="tests">
+ <div class="wrap">
+  <h2>Because the world is stepped, the game is testable</h2>
+  <div class="two">
+   <div>
+    <p>A test builds a real world in manual mode and advances it with <code>Sim.Step(seconds)</code> at a fixed 1/60 s, with a seeded random generator, a save kept in memory and scripted input. The same code runs as in the game, but every run gives the same result.</p>
+    <div class="count" style="margin-bottom:16px">
+     <div><div class="big">95</div><div class="note">edit-mode tests: rules, data, architecture</div></div>
+     <div><div class="big">315</div><div class="note">play-mode tests: every enemy, ability and boss</div></div>
+    </div>
+    <p>New content needs no new test code for the basics: a new enemy is picked up by the content checks, by the every-era-times-every-enemy test, and by a bot that plays every era end to end.</p>
+   </div>
+   <div>
+    <div class="code"><div class="tag">A whole behaviour test, start to finish (AbilityTests.cs)</div><button type="button" data-copy="c3">Copy</button><pre id="c3">[Test] public void Shield_AbsorbsOneHit_ThenRecharges()
+{
+    Sim.Own("e0_Shield", 1);                         // buy the upgrade for free
+    var p = Sim.Player(0); var h = p.Get&lt;Health&gt;(); var sh = p.Get&lt;ShieldAbility&gt;();
+    Sim.Frame(); Assert.IsTrue(sh.HudReady);
+
+    Assert.IsFalse(h.Damage(1)); Assert.AreEqual(5f, h.Hp);   // the shield takes it
+    h.Invuln = 0; Assert.IsTrue(h.Damage(1), "second hit goes through");
+
+    Sim.Step(16.2f); Assert.IsTrue(sh.HudReady, "16 second recharge at level 1");
+}</pre></div>
+        <div class="code"><div class="tag">Rules about the design are tests too</div><button type="button" data-copy="c4">Copy</button><pre id="c4">[Test] public void Components_NeverUseUnitysUpdate_TheWorldTicksThem() { ... }
+[Test] public void Entities_AndComponents_ArePlainCSharp_NotUnityObjects() { ... }
+[Test] public void Gameplay_OnlyUsesCore() { ... }</pre></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="plain">
+ <div class="wrap">
+  <h2>Plain C# entities: Unity only draws them</h2>
+  <p>Entities and components started as MonoBehaviours. They are now ordinary C# objects, and each entity's Unity side is one <code>EntityView</code>: a GameObject that follows its position and carries its model.</p>
+  <div class="scroll" style="display:block">
+  <table class="cmp stack">
+   <thead><tr><th>Job</th><th>As MonoBehaviours</th><th>As plain C#</th><th>What it bought</th></tr></thead>
+   <tbody>
+    <tr><td>Make a component</td><td><code>gameObject.AddComponent&lt;T&gt;()</code></td><td><code>new T()</code></td><td>Unit tests build one with no scene: <code>new PlayerStats()</code></td></tr>
+    <tr><td>Tick it</td><td>Unity's lifecycle, guarded against</td><td><code>World.Step</code>, driven by one small driver</td><td>Order and pausing in one place</td></tr>
+    <tr><td>Switch it off</td><td><code>enabled = false</code></td><td><code>Enabled = false</code>, a plain field</td><td>No call into the engine in hot loops</td></tr>
+    <tr><td>Despawn</td><td><code>Destroy(gameObject)</code></td><td>The view hands its GameObject back</td><td>Pooling roots and models became possible</td></tr>
+    <tr><td>A dead reference</td><td>Unity's fake null after destroy</td><td>Checked with <code>Alive</code>, explicitly</td><td>No hidden magic; <code>Run.Player</code> says null when gone</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <p class="note" style="margin-top:12px">See the pooling and profiling lesson for what this made possible: about 40% less simulation time per frame.</p>
+ </div>
+</section>
+
+<section class="band alt" id="dots">
+ <div class="wrap">
+  <h2>This is the entity-component pattern, not Unity DOTS</h2>
+  <p>"ECS" also names Unity's data-oriented stack (Entities, Burst, Jobs). Both split things into entities and components, but they put the behaviour in different places and suit different scales.</p>
+  <div class="scroll" style="display:block">
+  <table class="cmp stack">
+   <thead><tr><th>Question</th><th>Sky Ages (entity-component)</th><th>Unity DOTS (data-oriented ECS)</th></tr></thead>
+   <tbody>
+    <tr><td>Where behaviour lives</td><td>In each component's <code>Tick</code></td><td>In systems that loop over matching components</td></tr>
+    <tr><td>Component data</td><td>Objects, anywhere in memory</td><td>Structs packed in chunks, read in order</td></tr>
+    <tr><td>Comfortable count</td><td>Hundreds of entities</td><td>Tens or hundreds of thousands</td></tr>
+    <tr><td>Speed tools</td><td>Pooling, caching, fewer engine calls</td><td>Burst compiler and multi-core jobs</td></tr>
+    <tr><td>Cost to learn and debug</td><td>Low: ordinary C# and breakpoints</td><td>Higher: new APIs, baking, tooling</td></tr>
+   </tbody>
+  </table>
+  </div>
+  <div class="steps">
+   <div class="step"><div class="k">Trade-off</div><h3>Order matters</h3><p>Two components that both set the model's rotation fight; the one added later wins each frame. Keep one owner per property, or flag it like <code>ModelRig.Locked</code>.</p></div>
+   <div class="step"><div class="k">Trade-off</div><h3>Lookups are a scan</h3><p><code>Get&lt;T&gt;()</code> walks the component list. Fine for ten parts; cache the result in <code>OnStart</code> rather than calling it every tick.</p></div>
+   <div class="step"><div class="k">When to switch</div><h3>Thousands of things</h3><p>If you ever need thousands of bullets or units on screen, that is DOTS territory. Until then the simpler pattern is the better tool.</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="quiz">
+ <div class="wrap">
+  <h2>Check yourself</h2>
+  <div class="quiz" id="qz"></div>
+  <div class="score" id="score"></div>
+  <div class="row"><button type="button" id="qReset">Start the quiz again</button></div>
+ </div>
+</section>
+
+<footer class="band alt"><div class="wrap">Lesson drawn from the Sky Ages codebase: <code>Core</code> (Entity, EntityComponent, World, EventBus, Services), the enemy catalogue and its tests. Test counts are from the last full run.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.copy).textContent); b.textContent = 'Copied'; }
+  catch (e) { b.textContent = 'Select and copy'; }
+  setTimeout(() => b.textContent = 'Copy', 1500);
+}));
+
+/* ---------- workbench ---------- */
+const MOVES = [
+  { id: 'drift', name: 'DriftMove', code: 'e.Add<DriftMove>().Init<DriftMove>(c);' },
+  { id: 'sine', name: 'DriftMove · sine', code: 'var m = e.Add<DriftMove>().Init<DriftMove>(c); m.Mode = DriftMove.Weave.Sine; m.Freq = 2.2f;' },
+  { id: 'square', name: 'DriftMove · square', code: 'var m = e.Add<DriftMove>().Init<DriftMove>(c); m.Mode = DriftMove.Weave.Square; m.Freq = 1.6f;' },
+  { id: 'dive', name: 'DiveMove', code: 'e.Add<DiveMove>().Init<DiveMove>(c);' },
+  { id: 'hold', name: 'HoldMove', code: 'e.Add<HoldMove>().Init<HoldMove>(c);' },
+  { id: 'charge', name: 'ChargeMove', code: 'e.Add<ChargeMove>().Init<ChargeMove>(c);' }
+];
+const EXTRAS = [
+  { id: 'gun', name: 'AimedGun', code: 'var g = e.Add<AimedGun>(); g.ShotSpeed = 6f + c.Era.Index;' },
+  { id: 'bomb', name: 'BombDropper', code: 'var b = e.Add<BombDropper>(); b.Color = c.Tint;' },
+  { id: 'split', name: 'SplitOnDeath', code: 'var s = e.Add<SplitOnDeath>(); s.EnemyId = "swarm"; s.Count = 2;' }
+];
+const ALWAYS = ['Health', 'Bounty', 'DeathBurst', 'DamageSparks', 'HpBar', 'ModelRig', 'OffscreenDespawn', 'ContactDamage'];
+const PRESETS = [
+  ['Straight', 'drift', []], ['Wave', 'sine', []], ['Zigzag', 'square', []], ['Diver', 'dive', []],
+  ['Bomber', 'drift', ['bomb']], ['Shooter', 'hold', ['gun']], ['Charger', 'charge', []], ['Splitter', 'sine', ['split']],
+  ['Brand new', 'charge', ['gun', 'split']]
+];
+$('moves').innerHTML = MOVES.map((m, i) => `<label class="chip"><input type="radio" name="mv" id="mv_${m.id}" value="${m.id}"${i ? '' : ' checked'}>${m.name}</label>`).join('');
+$('extras').innerHTML = EXTRAS.map(x => `<label class="chip"><input type="checkbox" id="ex_${x.id}" value="${x.id}">${x.name}</label>`).join('');
+$('always').innerHTML = ALWAYS.map(a => `<span class="chip fixed">${a}</span>`).join('');
+$('presets').innerHTML = PRESETS.map((p, i) => `<button type="button" data-p="${i}">${p[0]}</button>`).join('');
+$('nComp').textContent = MOVES.length + EXTRAS.length;
+$('nInh').textContent = MOVES.length * 2 ** EXTRAS.length;
+
+const recipe = () => {
+  const mv = document.querySelector('input[name=mv]:checked').value;
+  const ex = EXTRAS.filter(x => $('ex_' + x.id).checked);
+  const lines = [MOVES.find(m => m.id === mv).code, ...ex.map(x => x.code)];
+  const preset = PRESETS.find(p => p[1] === mv && p[2].length === ex.length && p[2].every(id => $('ex_' + id).checked));
+  const name = preset ? preset[0].toLowerCase().replace(' ', '') : 'custom';
+  $('recipe').textContent = `reg.Add(new EnemyDef { Id = "${name}",\n    Compose = (e, c) =>\n    {\n${lines.map(l => '        ' + l).join('\n')}\n    } });`;
+  document.querySelectorAll('#presets button').forEach((b, i) => b.classList.toggle('on', PRESETS[i] === preset));
+};
+const choose = i => {
+  const p = PRESETS[i];
+  $('mv_' + p[1]).checked = true;
+  EXTRAS.forEach(x => $('ex_' + x.id).checked = p[2].includes(x.id));
+  recipe(); W.enemies = []; W.spawn = 0;
+};
+$('presets').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(+b.dataset.p); });
+document.querySelectorAll('#moves input,#extras input').forEach(i => i.addEventListener('change', () => { recipe(); W.enemies = []; W.spawn = 0; }));
+recipe();
+
+const cv = $('cv'), cx = cv.getContext('2d');
+let CW = 0, CH = 320;
+const size = () => { const d = devicePixelRatio || 1; CW = cv.clientWidth; cv.width = CW * d; cv.height = CH * d; cx.setTransform(d, 0, 0, d, 0, 0); };
+const ro = new ResizeObserver(size); ro.observe(cv); size();
+const R = (a, b) => a + Math.random() * (b - a);
+const W = { t: 0, py: CH / 2, fire: 0, spawn: 0, enemies: [], shots: [], foe: [], bits: [] };
+const sel = () => ({ mv: document.querySelector('input[name=mv]:checked').value, gun: $('ex_gun').checked, bomb: $('ex_bomb').checked, split: $('ex_split').checked });
+const make = (x, y, small) => ({ x, y, y0: y, t: 0, hp: small ? 2 : 6, small, cd: R(0.6, 1.4), bomb: R(0.5, 1.2), state: 0, vx: 0, vy: 0 });
+const burst = (x, y, n, col) => { for (let i = 0; i < n; i++) { const a = R(0, 6.28), s = R(40, 160); W.bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: R(0.3, 0.7), col }); } };
+
+const move = (e, o, dt) => {
+  e.t += dt;
+  if (e.small) { e.x -= 110 * dt; e.y = e.y0 + Math.sin(e.t * 5) * 14; return; }
+  const sp = 70;
+  if (o.mv === 'drift') e.x -= sp * dt;
+  else if (o.mv === 'sine') { e.x -= sp * dt; e.y = e.y0 + Math.sin(e.t * 2.2) * 40; }
+  else if (o.mv === 'square') { e.x -= sp * dt; const tgt = e.y0 + Math.sign(Math.sin(e.t * 1.6 * 3.14)) * 40; e.y += (tgt - e.y) * Math.min(1, dt * 8); }
+  else if (o.mv === 'dive') { e.x -= sp * 1.1 * dt; if (e.x < CW * 0.7) e.y += Math.max(-1, Math.min(1, (W.py - e.y) / 30)) * 90 * dt; }
+  else if (o.mv === 'hold') { const hx = CW * 0.68; if (e.t < 7) { e.x += (hx - e.x) * Math.min(1, dt * 1.5); e.y = e.y0 + Math.sin(e.t * 1.2) * 18; } else e.x -= sp * 1.4 * dt; }
+  else if (o.mv === 'charge') {
+    if (e.state === 0) { e.x += (CW * 0.75 - e.x) * Math.min(1, dt * 2); if (e.t > 1.6) { e.state = 1; e.t = 0; } }
+    else if (e.state === 1) { if (e.t > 0.8) { e.state = 2; const dx = 60 - e.x, dy = W.py - e.y, m = Math.hypot(dx, dy) || 1; e.vx = dx / m * 330; e.vy = dy / m * 330; } }
+    else { e.x += e.vx * dt; e.y += e.vy * dt; }
+  }
+};
+
+const step = dt => {
+  const o = sel();
+  W.t += dt; W.py = CH / 2 + Math.sin(W.t * 1.1) * CH * 0.28;
+  W.fire -= dt; if (W.fire <= 0) { W.fire = 0.22; W.shots.push({ x: 70, y: W.py }); }
+  W.spawn -= dt;
+  if (W.spawn <= 0 && W.enemies.length < 4) { W.spawn = 1.6; W.enemies.push(make(CW + 30, R(50, CH - 50), false)); }
+  for (const e of W.enemies) {
+    move(e, o, dt);
+    if (o.gun && !e.small) { e.cd -= dt; if (e.cd <= 0) { e.cd = 1.5; const dx = 50 - e.x, dy = W.py - e.y, m = Math.hypot(dx, dy) || 1; W.foe.push({ x: e.x - 16, y: e.y, vx: dx / m * 170, vy: dy / m * 170, g: 0 }); } }
+    if (o.bomb && !e.small) { e.bomb -= dt; if (e.bomb <= 0) { e.bomb = 1.1; W.foe.push({ x: e.x, y: e.y + 10, vx: -40, vy: 0, g: 260 }); } }
+  }
+  for (const f of W.foe) { f.vy += f.g * dt; f.x += f.vx * dt; f.y += f.vy * dt; }
+  for (const s of W.shots) {
+    s.x += 420 * dt;
+    for (const e of W.enemies) {
+      if (e.dead || s.dead) continue;
+      if (Math.abs(e.x - s.x) < (e.small ? 12 : 20) && Math.abs(e.y - s.y) < (e.small ? 10 : 16)) {
+        s.dead = true; e.hp--; burst(s.x, s.y, 3, '#ffffff');
+        if (e.hp <= 0) {
+          e.dead = true; burst(e.x, e.y, 14, '#ffb36b');
+          if (o.split && !e.small) for (let k = -1; k <= 1; k += 2) W.enemies.push(make(e.x, e.y + k * 18, true));
+        }
+      }
+    }
+  }
+  for (const b of W.bits) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; }
+  W.enemies = W.enemies.filter(e => !e.dead && e.x > -40 && e.x < CW + 60 && e.y > -40 && e.y < CH + 40);
+  W.shots = W.shots.filter(s => !s.dead && s.x < CW + 20);
+  W.foe = W.foe.filter(f => f.x > -20 && f.y < CH + 20 && f.y > -20);
+  W.bits = W.bits.filter(b => b.life > 0);
+  $('nAlive').textContent = 1 + W.enemies.length + W.shots.length + W.foe.length;
+};
+
+const plane = (x, y, s, body, wing, flap, face) => {
+  cx.save(); cx.translate(x, y); cx.scale(face * s, s);
+  cx.fillStyle = body; cx.beginPath(); cx.moveTo(22, 0); cx.quadraticCurveTo(0, -10, -20, 0); cx.quadraticCurveTo(0, 10, 22, 0); cx.fill();
+  cx.fillStyle = wing;
+  cx.beginPath(); cx.moveTo(-2, 0); cx.lineTo(-10, -14 - flap); cx.lineTo(6, -14 - flap); cx.closePath(); cx.fill();
+  cx.beginPath(); cx.moveTo(-2, 0); cx.lineTo(-10, 14 + flap); cx.lineTo(6, 14 + flap); cx.closePath(); cx.fill();
+  cx.restore();
+};
+const draw = () => {
+  const g = cx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#5aa2ec'); g.addColorStop(1, '#bfe0ff');
+  cx.fillStyle = g; cx.fillRect(0, 0, CW, CH);
+  cx.fillStyle = 'rgba(255,255,255,.55)';
+  for (let i = 0; i < 4; i++) { const x = ((i * 300 - W.t * 25) % (CW + 200) + CW + 200) % (CW + 200) - 100, y = 40 + (i * 83) % (CH - 80); cx.beginPath(); cx.ellipse(x, y, 46, 14, 0, 0, 7); cx.ellipse(x + 30, y - 8, 30, 12, 0, 0, 7); cx.fill(); }
+  plane(50, W.py, 1.1, '#1b3f73', '#2f6db8', Math.sin(W.t * 12) * 4, 1);
+  for (const e of W.enemies) {
+    const pulse = e.state === 1 ? 1 + Math.sin(e.t * 30) * 0.12 : 1;
+    plane(e.x, e.y, (e.small ? 0.6 : 1) * pulse, e.state === 2 ? '#ff2d2d' : '#f2545b', '#c9343b', Math.sin(e.t * 10) * 6, -1);
+  }
+  cx.fillStyle = '#fff'; for (const s of W.shots) { cx.beginPath(); cx.ellipse(s.x, s.y, 9, 3, 0, 0, 7); cx.fill(); }
+  for (const f of W.foe) { cx.fillStyle = f.g ? '#2b2b2b' : '#ff3b3b'; cx.beginPath(); cx.arc(f.x, f.y, f.g ? 5 : 3.5, 0, 7); cx.fill(); }
+  for (const b of W.bits) { cx.fillStyle = b.col; cx.fillRect(b.x - 2.5, b.y - 2.5, 5, 5); }
+};
+let running = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = performance.now();
+const loop = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (running && CW > 0) { step(dt); draw(); } requestAnimationFrame(loop); };
+requestAnimationFrame(loop);
+if (!running) { for (let i = 0; i < 120; i++) step(1 / 60); draw(); }
+
+/* ---------- frame stepper ---------- */
+const ENTS = [
+  { name: 'Player', comps: [['Health'], ['PlayerStats'], ['ModelRig'], ['FlightMotor'], ['PlayerWeapon'], ['PlayerView']] },
+  { name: 'Bomber enemy', comps: [['Health'], ['Bounty'], ['DeathBurst'], ['HpBar'], ['ModelRig'], ['OffscreenDespawn'], ['ContactDamage'], ['DriftMove'], ['BombDropper']] },
+  { name: 'Systems', comps: [['LevelRunner'], ['LaunchIntro'], ['DebrisField', 1]] }
+];
+const F = { paused: false, frozen: false, frame: 0, busy: false };
+const drawEnts = marks => {
+  $('ents').innerHTML = ENTS.map((e, ei) => `<div class="ent"><h3>${e.name}</h3><div class="cs">${e.comps.map((c, ci) => `<span class="c ${marks ? marks[ei][ci] : ''}">${c[0]}${c[1] ? ' · runs while paused' : ''}</span>`).join('')}</div></div>`).join('');
+};
+drawEnts();
+const stages = [...document.querySelectorAll('#pipe .stage')];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+$('stepBtn').addEventListener('click', async () => {
+  if (F.busy) return; F.busy = true; F.frame++;
+  const d = F.paused ? 0 : 1, cos = F.frozen ? 0 : 1;
+  const marks = ENTS.map(e => e.comps.map(c => ((c[1] ? cos : d) > 0 ? 't' : 's')));
+  const ticked = marks.flat().filter(m => m === 't').length, all = marks.flat().length;
+  for (let i = 0; i < stages.length; i++) {
+    stages.forEach((s, j) => s.classList.toggle('on', i === j));
+    if (i === 0) drawEnts([marks[0], marks[1], ENTS[2].comps.map(() => '')]);
+    if (i === 1) drawEnts(marks);
+    if (!reduce) await new Promise(r => setTimeout(r, 450));
+  }
+  stages.forEach(s => s.classList.remove('on'));
+  const why = F.frozen ? 'Hard freeze: even cosmetic parts get a delta of zero.' : F.paused ? 'Gameplay paused: only parts that run while paused get a delta.' : 'Running: every part gets this frame\'s delta.';
+  $('frameMsg').textContent = `Frame ${F.frame}: ${ticked} of ${all} parts ticked. ${why}`;
+  F.busy = false;
+});
+const toggle = (btn, key) => $(btn).addEventListener('click', () => {
+  F[key] = !F[key]; $(btn).classList.toggle('on', F[key]); $(btn).setAttribute('aria-pressed', F[key]);
+  if (key === 'frozen' && F.frozen && !F.paused) { F.paused = true; $('pauseBtn').classList.add('on'); $('pauseBtn').setAttribute('aria-pressed', true); }
+  drawEnts(); $('frameMsg').textContent = 'Step a frame to watch what ticks.';
+});
+toggle('pauseBtn', 'paused'); toggle('freezeBtn', 'frozen');
+
+/* ---------- event bus ---------- */
+const SUBS = [
+  { id: 'rewards', name: 'Rewards', on: { EntityKilled: 'Adds the enemy\'s Bounty to the score and drops shards.' } },
+  { id: 'flow', name: 'GameFlow', on: { PlayerDied: 'Saves progress and starts the death screen timer.', LevelCleared: 'Finishes the level: bonus, unlock, next screen.', Announce: 'Shows the banner title.', ShakeRequest: 'Shakes the camera.' } },
+  { id: 'runner', name: 'LevelRunner', on: { BossDefeated: 'Ends the boss level and publishes LevelCleared.' } }
+];
+const EVENTS = [
+  ['EntityKilled', 'Health hit zero'], ['PlayerDied', 'PlayerView saw the player die'], ['BossDefeated', 'BossBrain finished dying'], ['ShakeRequest', 'A bomb went off'], ['Announce', 'An ability said its name']
+];
+$('subs').innerHTML = SUBS.map(s => `<div class="sub" id="sub_${s.id}"><b>${s.name}</b><div class="what" id="w_${s.id}">Listening for ${Object.keys(s.on).join(', ')}.</div></div>`).join('');
+$('evBtns').innerHTML = EVENTS.map(e => `<button type="button" data-ev="${e[0]}" title="${e[1]}">${e[0]}</button>`).join('');
+const fire = (ev, chain) => {
+  SUBS.forEach(s => {
+    const hit = s.on[ev]; const el = $('sub_' + s.id);
+    if (!chain) el.classList.remove('hit');
+    if (hit) { el.classList.add('hit'); $('w_' + s.id).textContent = `${ev}: ${hit}`; }
+    else if (!chain) $('w_' + s.id).textContent = `Not interested in ${ev}.`;
+  });
+  if (ev === 'BossDefeated') setTimeout(() => fire('LevelCleared', true), reduce ? 0 : 500);
+};
+$('evBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) fire(b.dataset.ev, false); });
+
+const INPUTS = [
+  ['KeyboardInput', 'The player at the keyboard flies. This is what the game registers normally.'],
+  ['BotInput', 'A bot flies: it dodges, flaps and fires on its own. The smoke test uses it to play every era end to end.'],
+  ['ScriptedInput', 'A test flies: it sets Fire = true or Move = up, exactly when it wants. No keyboard, no randomness.']
+];
+$('inBtns').innerHTML = INPUTS.map((x, i) => `<button type="button" data-i="${i}">${x[0]}</button>`).join('');
+const pickIn = i => { document.querySelectorAll('#inBtns button').forEach((b, j) => { b.classList.toggle('on', i === j); b.setAttribute('aria-pressed', i === j); }); $('inMsg').textContent = INPUTS[i][1] + ' FlightMotor, PlayerWeapon and DashAbility don\'t change at all.'; };
+$('inBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickIn(+b.dataset.i); });
+pickIn(0);
+
+/* ---------- quiz ---------- */
+const Q = [
+  { q: 'You want a new enemy that dives at the player and drops bombs. What do you write?', a: ['A DivingBomberEnemy class that inherits from Enemy', 'A new recipe: DiveMove plus BombDropper', 'A copy of the bomber class with diving added'], c: 1, why: 'Both behaviours already exist as components. A new enemy type is a new list of parts.' },
+  { q: 'Why does no component use Unity\'s Update()?', a: ['Update() is deprecated', 'The World ticks everything, so order and pausing live in one place', 'Components cannot be MonoBehaviours'], c: 1, why: 'One tick loop means a fixed order, one pause switch, and tests that can step it by hand.' },
+  { q: 'Health hits zero. How does the score go up?', a: ['Health calls Rewards.AddScore directly', 'Health publishes EntityKilled; Rewards is subscribed', 'The UI polls every enemy'], c: 1, why: 'The event bus keeps Health ignorant of scoring, levels and UI, so each can change alone.' },
+  { q: 'What makes the play-mode tests deterministic?', a: ['They run very fast', 'Manual World.Step at a fixed 1/60 s, a seeded RNG and scripted input', 'They skip rendering'], c: 1, why: 'Same inputs, same steps, same random numbers: the same result every run.' },
+  { q: 'Two components both set the model\'s rotation every frame. What happens?', a: ['Unity averages them', 'The one added later wins, because components tick in the order they were added', 'An exception is thrown'], c: 1, why: 'Fixed order makes it predictable, but each property should still have one owner.' },
+  { q: 'When would you move to Unity DOTS instead?', a: ['As soon as you have more than ten enemies', 'When you need tens of thousands of things moving at once', 'Whenever you use components'], c: 1, why: 'DOTS pays off at huge counts. At hundreds of entities, the simpler pattern is easier to build and debug.' }
+];
+const drawQuiz = () => {
+  $('qz').innerHTML = Q.map((x, i) => `<div class="q"><fieldset><legend>${i + 1}. ${x.q}</legend>${x.a.map((t, j) => `<label><input type="radio" name="q${i}" id="q${i}_${j}" value="${j}"><span>${t}</span></label>`).join('')}</fieldset><div class="fb" id="fb${i}" aria-live="polite"></div></div>`).join('');
+};
+const mark = () => {
+  let right = 0, done = 0;
+  Q.forEach((x, i) => {
+    const s = document.querySelector(`input[name=q${i}]:checked`), fb = $('fb' + i);
+    if (!s) { fb.textContent = ''; fb.className = 'fb'; return; }
+    done++; const ok = +s.value === x.c; if (ok) right++;
+    fb.textContent = (ok ? 'Right. ' : 'Not quite. ') + x.why; fb.className = 'fb ' + (ok ? 'y' : 'n');
+  });
+  $('score').textContent = done ? `${right} of ${Q.length} right${done < Q.length ? `, ${Q.length - done} to go` : ''}` : '';
+};
+drawQuiz();
+$('qz').addEventListener('change', mark);
+$('qReset').addEventListener('click', () => { document.querySelectorAll('#qz input').forEach(i => i.checked = false); mark(); });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
