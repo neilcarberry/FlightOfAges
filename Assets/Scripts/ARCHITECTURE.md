@@ -16,6 +16,9 @@ Five assemblies, each only able to see the ones above it:
   (`StartCoroutine` on a component, used by bosses). A small `WorldDriver` MonoBehaviour calls `World.Step` each frame.
   Make components with `e.Add<T>()` (or `new T()` in a unit test), switch them off with `Enabled = false`, and tear
   the world down with `World.Shutdown()`.
+- **Pooled effects**: `Fx.Burst` debris is not made of entities: one `DebrisField` system moves pooled cubes, and plain
+  shot models are reused through `ShotPool`. Both live under `World.Anchor` and empty on `World.Clear`.
+  Measure changes like these with `.\RunTests.ps1 -Mode PlayMode -Filter PerfBench` (prints a PERF line to the log).
 - Components talk through the **EventBus** (EntityKilled, PlayerDied, LevelCleared...) and **Services** (IInputSource, ISaveStore).
 - Content is **data + recipes**, auto-discovered: any class implementing `IContentModule` is registered at startup.
 

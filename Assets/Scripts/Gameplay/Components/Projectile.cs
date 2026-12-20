@@ -13,16 +13,18 @@ namespace SkyAges.Gameplay
         public int Pierce, Burn;           // extra enemies to pass through / burn level
         public float Homing;               // steering strength
         public float DepthVel;             // speed along the view axis (straight-ahead trench view only)
-        readonly List<Entity> alreadyHit = new List<Entity>();
+        List<Entity> alreadyHit;           // only made for piercing shots
+        long poolKey = -1;                 // the plain pellet model came from ShotPool and goes back to it
 
         /// <param name="visual">A model to fly instead of the plain coloured pellet (a stone, a burning feather...).</param>
         public static Projectile Spawn(Team team, Vector2 pos, Vector2 vel, Color c, float size = 0.35f, float damage = 1f, bool oval = true, Entity owner = null, Transform visual = null)
         {
             var e = Entity.Create("shot", team, pos);
             e.Radius = size * 0.8f;
-            var v = visual != null ? visual : Prim.Shot(c, size, oval); e.SetVisual(v);
+            long key = -1;
+            var v = visual != null ? visual : ShotPool.Get(c, size, oval, out key); e.SetVisual(v);
             if (vel.sqrMagnitude > 0.01f) v.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(vel.y, vel.x) * Mathf.Rad2Deg);
-            var p = e.Add<Projectile>(); p.Vel = vel; p.Damage = damage; p.Owner = owner;
+            var p = e.Add<Projectile>(); p.Vel = vel; p.Damage = damage; p.Owner = owner; p.poolKey = key;
             return p;
         }
 
@@ -33,6 +35,8 @@ namespace SkyAges.Gameplay
             p.E.Depth = depth; p.E.DepthReach = 0.5f; p.DepthVel = depthVel; p.Orient();
             return p;
         }
+
+        public override void OnDespawn() { if (poolKey >= 0) ShotPool.Release(E.Visual, poolKey); }
 
         void Orient()
         {
@@ -53,13 +57,14 @@ namespace SkyAges.Gameplay
             for (int i = 0; i < list.Count; i++)
             {
                 var t = list[i];
-                if (!t.Alive || !t.Enabled || alreadyHit.Contains(t)) continue;
+                if (!t.Alive || !t.Enabled || !Overlap.TestXY(E, t) || !Overlap.DepthHit(E, prevDepth, t)) continue;   // cheap maths first
+                if (alreadyHit != null && alreadyHit.Contains(t)) continue;
                 var h = t.Get<Health>();
-                if (h == null || !h.Alive || !h.Targetable || !Overlap.TestXY(E, t) || !Overlap.DepthHit(E, prevDepth, t)) continue;
+                if (h == null || !h.Alive || !h.Targetable) continue;
                 if (Burn > 0) Burning.Ignite(t, (0.5f + 0.5f * Burn) * Damage);
                 h.Damage(Damage, Owner);
                 bool isBox = t.Half.x > 0;
-                if (Pierce > 0 && !isBox) { Pierce--; alreadyHit.Add(t); continue; }
+                if (Pierce > 0 && !isBox) { Pierce--; (alreadyHit ?? (alreadyHit = new List<Entity>())).Add(t); continue; }
                 if (isBox) Fx.Burst(E.Pos, Color.white, 3, 4f, 0.15f, E.Depth);
                 E.Despawn(); return;
             }
@@ -101,6 +106,55 @@ namespace SkyAges.Gameplay
             float a = Mathf.MoveTowardsAngle(cur, want, 110f * Homing * dt) * Mathf.Deg2Rad;
             Vel = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * Vel.magnitude;
             E.Visual.rotation = Quaternion.Euler(0, 0, a * Mathf.Rad2Deg);
+        }
+    }
+
+    /// <summary>
+    /// Reuses the plain pellet models of spent shots (one pool per colour, size and shape), so steady fire stops making
+    /// and destroying GameObjects for them. Custom shot models (stones, feathers...) are not pooled.
+    /// </summary>
+    static class ShotPool
+    {
+        static World owner; static Transform root;
+        static readonly Dictionary<long, Stack<Transform>> free = new Dictionary<long, Stack<Transform>>();
+
+        static bool Ready()
+        {
+            var w = World.Instance;
+            if (w == null || w.Anchor == null) return false;
+            if (owner != w || root == null) { free.Clear(); owner = w; root = new GameObject("ShotPool").transform; root.SetParent(w.Anchor, false); }
+            return true;
+        }
+
+        static long Key(Color c, float size, bool oval)
+        {
+            Color32 k = c; long ms = Mathf.Clamp(Mathf.RoundToInt(size * 1000f), 0, 0xFFFFF);
+            return ((long)(k.r << 16 | k.g << 8 | k.b) << 21) | (ms << 1) | (oval ? 1L : 0L);
+        }
+
+        public static Transform Get(Color c, float size, bool oval, out long key)
+        {
+            key = -1;
+            if (!Ready()) return Prim.Shot(c, size, oval);
+            key = Key(c, size, oval);
+            Stack<Transform> s;
+            if (free.TryGetValue(key, out s))
+                while (s.Count > 0)
+                {
+                    var t = s.Pop(); if (t == null) continue;
+                    t.localRotation = Quaternion.identity; t.localScale = Vector3.one; t.gameObject.SetActive(true);
+                    return t;
+                }
+            return Prim.Shot(c, size, oval);
+        }
+
+        /// <summary>Take the model back before its entity's GameObject is destroyed (otherwise it just goes with it).</summary>
+        public static void Release(Transform t, long key)
+        {
+            if (t == null || !Ready()) return;
+            t.gameObject.SetActive(false); t.SetParent(root, false);
+            Stack<Transform> s; if (!free.TryGetValue(key, out s)) free[key] = s = new Stack<Transform>();
+            s.Push(t);
         }
     }
 

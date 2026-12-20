@@ -11,12 +11,13 @@ namespace SkyAges.Core
     public sealed class EntityView
     {
         readonly GameObject go;
-        readonly EntityHost host;
+        readonly Entity entity;
+        EntityHost host;            // only made when the entity first runs a coroutine (most never do)
 
         internal EntityView(Entity e)
         {
+            entity = e;
             go = new GameObject(e.Kind);
-            host = go.AddComponent<EntityHost>(); host.Entity = e;
             Place(e.Pos, e.Depth);
         }
 
@@ -47,14 +48,18 @@ namespace SkyAges.Core
         /// Run a Unity coroutine on this entity. Like a MonoBehaviour's, it pauses while the entity is disabled and
         /// stops when it despawns.
         /// </summary>
-        public Coroutine StartCoroutine(IEnumerator routine) { return host.StartCoroutine(routine); }
+        public Coroutine StartCoroutine(IEnumerator routine)
+        {
+            if (host == null) { host = go.AddComponent<EntityHost>(); host.Entity = entity; }
+            return host.StartCoroutine(routine);
+        }
         public void StopCoroutine(Coroutine c) { if (c != null && host != null) host.StopCoroutine(c); }
         public void StopAllCoroutines() { if (host != null) host.StopAllCoroutines(); }
 
         internal void Destroy() { if (go != null) Object.Destroy(go); }
     }
 
-    /// <summary>Sits on an entity's root GameObject: hosts its coroutines and links back to it (handy when debugging).</summary>
+    /// <summary>Added to an entity's root GameObject when it first runs a coroutine: hosts them and links back to the entity.</summary>
     public sealed class EntityHost : MonoBehaviour
     {
         public Entity Entity { get; internal set; }

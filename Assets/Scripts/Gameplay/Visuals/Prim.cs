@@ -41,6 +41,9 @@ namespace SkyAges.Gameplay
             return m;
         }
 
+        /// <summary>The shared flat (or glowing) material for a colour, as <see cref="Part"/> uses.</summary>
+        public static Material Mat(Color c, bool emissive = false) { return ColorMat(c, emissive); }
+
         /// <summary>This era has a texture for `slot`.</summary>
         public static bool HasTex(string slot) { return Tex(slot) != null; }
 

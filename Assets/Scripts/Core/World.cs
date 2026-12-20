@@ -38,6 +38,12 @@ namespace SkyAges.Core
             Instance = null;
         }
 
+        /// <summary>Raised at the end of <see cref="Clear"/>, so pooled effects that are not entities can clear too.</summary>
+        public event System.Action Cleared;
+
+        /// <summary>A transform that lives as long as the world: parent world-lifetime objects (pools) here.</summary>
+        public Transform Anchor { get { return driver != null ? driver.transform : null; } }
+
         public List<Entity> TeamList(Team t) { return teams[(int)t]; }
         public int EntityCount { get { return all.Count; } }
 
@@ -46,6 +52,7 @@ namespace SkyAges.Core
 
         internal void Register(Entity e) { all.Add(e); teams[(int)e.Team].Add(e); }
         internal void Unregister(Entity e) { dead.Add(e); }
+        static readonly System.Predicate<Entity> IsDead = e => !e.Alive;
 
         /// <summary>Despawn everything (optionally keeping entities the predicate accepts).</summary>
         public void Clear()
@@ -53,12 +60,15 @@ namespace SkyAges.Core
             snapshot.Clear(); snapshot.AddRange(all);
             foreach (var e in snapshot) if (e.Alive) e.Despawn();
             Flush();
+            if (Cleared != null) Cleared();
         }
 
         void Flush()
         {
             if (dead.Count == 0) return;
-            foreach (var e in dead) { all.Remove(e); teams[(int)e.Team].Remove(e); }
+            // one pass per list (order kept) rather than a linear search for every entity that died this frame
+            all.RemoveAll(IsDead);
+            for (int t = 0; t < teams.Length; t++) teams[t].RemoveAll(IsDead);
             dead.Clear();
         }
 

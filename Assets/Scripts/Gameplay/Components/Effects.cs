@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using SkyAges.Core;
 using UnityEngine;
 
@@ -8,31 +9,85 @@ namespace SkyAges.Gameplay
     {
         public static void Burst(Vector2 pos, Color c, int count, float power = 6f, float size = 0.3f, float depth = 0f)
         {
+            var field = DebrisField.Current; if (field == null) return;
             for (int i = 0; i < count; i++)
             {
-                var e = Entity.Create("debris", Team.Neutral, pos); e.Depth = depth;
-                var v = Prim.Part(null, Prim.Cube, Vector3.zero, Vector3.one * size * Random.Range(0.5f, 1.4f), c, Random.insideUnitSphere * 360f, true);
-                e.SetVisual(v);
-                var d = e.Add<Debris>(); d.Vel = Random.insideUnitSphere * power; d.Life = Random.Range(0.4f, 0.9f);
+                float s = size * Random.Range(0.5f, 1.4f);
+                Vector3 euler = Random.insideUnitSphere * 360f, vel = Random.insideUnitSphere * power;
+                field.Spawn(pos, depth, c, s, euler, new Vector2(vel.x, vel.y), Random.Range(0.4f, 0.9f));
             }
         }
         public static void Shake(float amount) { EventBus.Publish(new ShakeRequest { Amount = amount }); }
         public static void Say(string title, string sub = "") { EventBus.Publish(new Announce { Title = title, Sub = sub }); }
     }
 
-    /// <summary>A cube that flies apart. Keeps animating while gameplay is paused.</summary>
-    public class Debris : EntityComponent
+    /// <summary>
+    /// The flying cubes of every <see cref="Fx.Burst"/>. Purely cosmetic (nothing collides with them), so they are not
+    /// entities: this one system moves them all, and spent cubes are hidden and reused, so once the pool is warm a burst
+    /// makes no new GameObjects. Keeps animating while gameplay is paused; emptied when the world is cleared.
+    /// </summary>
+    public sealed class DebrisField : ISystem
     {
-        public Vector3 Vel; public float Life;
-        public override bool RunsWhilePaused { get { return true; } }
-        public override void Tick(float dt)
+        struct Cube { public Transform T; public Renderer R; }
+        struct Bit { public Cube C; public Vector2 Pos, Vel; public float Depth, Life; }
+
+        static DebrisField current;
+        readonly World world; readonly Transform root;
+        readonly List<Bit> live = new List<Bit>();
+        readonly Stack<Cube> free = new Stack<Cube>();
+
+        DebrisField(World w)
         {
-            Life -= dt;
-            if (Life <= 0) { E.Despawn(); return; }
-            E.Pos += new Vector2(Vel.x, Vel.y) * dt;
-            E.Visual.Rotate(300 * dt, 200 * dt, 0);
-            E.Visual.localScale *= 1f - 1.5f * dt;
+            world = w;
+            root = new GameObject("Debris").transform; root.SetParent(w.Anchor, false);
+            w.AddSystem(this); w.Cleared += Clear;
         }
+
+        /// <summary>The current world's debris (made on first use); null if there is no world.</summary>
+        public static DebrisField Current
+        {
+            get
+            {
+                var w = World.Instance; if (w == null) return null;
+                if (current == null || current.world != w) current = new DebrisField(w);
+                return current;
+            }
+        }
+
+        /// <summary>Cubes in flight.</summary>
+        public int Count { get { return live.Count; } }
+
+        public void Spawn(Vector2 pos, float depth, Color c, float size, Vector3 euler, Vector2 vel, float life)
+        {
+            Cube cube;
+            if (free.Count > 0) cube = free.Pop();
+            else { var t = Prim.Part(root, Prim.Cube, Vector3.zero, Vector3.one, c, default(Vector3), true, "debris"); cube = new Cube { T = t, R = t.GetComponent<Renderer>() }; }
+            cube.R.sharedMaterial = Prim.Mat(c, true); cube.R.enabled = true;
+            cube.T.position = new Vector3(pos.x, pos.y, depth); cube.T.localEulerAngles = euler; cube.T.localScale = Vector3.one * size;
+            live.Add(new Bit { C = cube, Pos = pos, Vel = vel, Depth = depth, Life = life });
+        }
+
+        public bool RunsWhilePaused { get { return true; } }
+
+        public void Tick(float dt)
+        {
+            for (int i = live.Count - 1; i >= 0; i--)
+            {
+                var b = live[i];
+                b.Life -= dt;
+                if (b.Life <= 0) { Release(b.C); live[i] = live[live.Count - 1]; live.RemoveAt(live.Count - 1); continue; }
+                b.Pos += b.Vel * dt;
+                var t = b.C.T;
+                t.position = new Vector3(b.Pos.x, b.Pos.y, b.Depth);
+                t.Rotate(300 * dt, 200 * dt, 0);
+                t.localScale *= 1f - 1.5f * dt;
+                live[i] = b;
+            }
+        }
+
+        void Clear() { foreach (var b in live) Release(b.C); live.Clear(); }
+
+        void Release(Cube c) { if (c.R != null) { c.R.enabled = false; free.Push(c); } }
     }
 
     /// <summary>Burst of cubes when the entity dies.</summary>
